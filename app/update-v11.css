@@ -18,6 +18,6 @@ html body .instructor-hub button.mobile-module-back:focus-visible{outline:2px so
 @media(prefers-reduced-motion:reduce){.tc-page-pull-content{transition:none}.tc-refresh-symbol.is-loading{animation:none}}
 
 .mobile-module-title{display:none}
-@media(max-width:900px){.mobile-module-title{display:flex;font-size:29px;margin:0 0 20px}.document-topline>.back{display:none}}
+@media(max-width:900px){.mobile-module-title{display:flex;font-size:29px;margin:0 0 20px}}
 
 

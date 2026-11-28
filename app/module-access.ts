@@ -15,4 +15,4 @@ async function loadAllowedModules(user:PanelActor):Promise<ModuleKind[]>{
  return (await moduleAccessRules()).filter(r=>(user.role!=='Chef'||r.kind==='planning')&&(!r.restricted||r.userEmails.includes(user.email))).map(r=>r.kind);
 }
 export async function requireModule(user:PanelActor,kind:ModuleKind){if(!(await allowedModules(user)).includes(kind))throw new PanelError('Du har inte tillgång till den här modulen.',403)}
-export const panelItemModule=(kind:string):ModuleKind|undefined=>({task:'tasks',notice:'notices',introduction:'introduction',reminder:'reminders','document-template':'templates','email-template':'templates'} as Record<string,ModuleKind>)[kind];
+export const panelItemModule=(kind:string):ModuleKind|undefined=>({task:'tasks',notice:'notices',introduction:'introduction',reminder:'reminders','email-template':'templates'} as Record<string,ModuleKind>)[kind];

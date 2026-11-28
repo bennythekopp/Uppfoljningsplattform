@@ -5,7 +5,7 @@ import {useEffect,useState} from 'react';
 import {yXmlFragmentToProsemirrorJSON} from '@tiptap/y-tiptap';
 import {EditorContent,useEditor} from '@tiptap/react';
 import {documentExtensions} from './document-extensions';
-import {RichDocument} from './document-editor';
+import {RichDocument} from './rich-text-editor';
 import {openNote,refreshNote,saveNote,type NoteScope,type NoteSession} from './notes-client';
 
 export function NoteLinks({scope,onChange,label='Välj anteckningar',disabled=false}:{scope:NoteScope,onChange:(scope:NoteScope)=>void,label?:string,disabled?:boolean}){
@@ -36,5 +36,5 @@ type EditorProps={scope:NoteScope,onScope:(scope:NoteScope)=>void,user:string,re
 export function NotesEditor(props:EditorProps){return <ScopedNotesEditor key={JSON.stringify([props.user,props.scope,props.readonly])} {...props}/>}
 function ScopedNotesEditor({scope,onScope,user,readonly,onBack}:EditorProps){
  const {session,loading,error}=useNote(scope,user,readonly);
- return <div className="notes-workspace"><div className="notes-heading"><h1>Anteckningar</h1><NoteLinks scope={scope} onChange={onScope}/><span className={'notes-save '+(session?.error?'bad':'')} role="status">{session?.error?'Kunde inte spara':session?.saving?'Sparar…':session?.pending.length?'Ändringar väntar på sparning':loading?'Läser…':'● Sparas automatiskt'}</span></div>{(error||session?.error)&&<div className="formerror" role="alert">{error||session?.error}{session?.error&&<button onClick={()=>void saveNote(session).catch(()=>{})}>Försök igen</button>}</div>}{session?<div className="notes-editor"><RichDocument key={scope} session={session} tabId="notes" disabled={readonly} search={false} noteMode onEditor={editor=>{if(editor&&!readonly)editor.commands.focus('end')}} onSelection={()=>{}}/></div>:loading?<p>Läser anteckningar…</p>:null}</div>
+ return <div className="notes-workspace"><div className="notes-heading"><h1>Anteckningar</h1><NoteLinks scope={scope} onChange={onScope}/><span className={'notes-save '+(session?.error?'bad':'')} role="status">{session?.error?'Kunde inte spara':session?.saving?'Sparar…':session?.pending.length?'Ändringar väntar på sparning':loading?'Läser…':'● Sparas automatiskt'}</span></div>{(error||session?.error)&&<div className="formerror" role="alert">{error||session?.error}{session?.error&&<button onClick={()=>void saveNote(session).catch(()=>{})}>Försök igen</button>}</div>}{session?<div className="notes-editor"><RichDocument key={scope} session={session} disabled={readonly} search={false} onEditor={editor=>{if(editor&&!readonly)editor.commands.focus('end')}} onSelection={()=>{}}/></div>:loading?<p>Läser anteckningar…</p>:null}</div>
 }

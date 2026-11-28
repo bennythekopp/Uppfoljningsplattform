@@ -17,8 +17,8 @@
     "test:mail": "node scripts/test-planning-test-mail.cjs",
     "test:idle": "node scripts/test-idle-v9.cjs",
     "test:v11": "node scripts/test-v11.cjs && node scripts/test-v11-pull.cjs",
-    "test:v20": "node scripts/test-v20.cjs && node scripts/test-v20-navigation.cjs && node scripts/test-v20-documents.cjs",
-    "test:v21": "node scripts/test-v21-clients.cjs && node scripts/test-v21-permissions.cjs && node scripts/test-v21-word.cjs"
+    "test:v20": "node scripts/test-v20.cjs && node scripts/test-v20-navigation.cjs",
+    "test:v21": "node scripts/test-v21-clients.cjs && node scripts/test-v21-permissions.cjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.7",
@@ -38,14 +38,13 @@
     "docx": "^9.12.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.31.0",
-    "mammoth": "^1.11.0",
     "next": "16.3.4",
     "pdfkit": "^0.20.2",
     "pg": "^8.16.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "yjs": "^13.6.33",
-    "web-push": "3.6.7"
+    "web-push": "3.6.7",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
@@ -55,8 +54,8 @@
     "@types/pg": "^8.15.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@types/web-push": "3.6.4",
     "tailwindcss": "4.2.1",
-    "typescript": "^5.9.3",
-    "@types/web-push": "3.6.4"
+    "typescript": "^5.9.3"
   }
 }
