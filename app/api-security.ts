@@ -40,7 +40,6 @@ const policies:Record<string,Record<string,readonly Role[]|'public'>>={
  '/api/admin/people-visibility':{GET:['Administratör'],POST:['Administratör']},
  '/api/admin/planning-notifications':{GET:['Administratör'],POST:['Administratör']},
  '/api/admin/notifications':{GET:['Administratör'],POST:['Administratör']},
- '/api/documents':{GET:instructors,POST:instructors,PUT:instructors,PATCH:instructors},
  '/api/notes':{GET:instructors,PUT:instructors},
  '/api/admin/role-preview':{POST:['Administratör']},
  '/api/users/block':{POST:['Administratör']},
@@ -126,7 +125,7 @@ export function secureApi(route:string,handler:Handler,authenticate?:()=>Promise
    if(actor?.previewRole&&!['GET','HEAD','OPTIONS'].includes(req.method)&&!['/api/admin/role-preview','/api/session','/api/logout'].includes(route)){
     return privateResponse(error('Förhandsvisningen är skrivskyddad. Avsluta den för att göra ändringar.',403));
    }
-   const gated={'/api/documents':'documents','/api/notes':'notes','/api/grundschema':'grundschema','/api/planning':'planning'} as const;
+   const gated={'/api/notes':'notes','/api/grundschema':'grundschema','/api/planning':'planning'} as const;
    if(actor&&route in gated){try{await requireModule(actor,gated[route as keyof typeof gated])}catch(e){if(e instanceof PanelError){await securityEvent(req,route,actor,'Åtkomst nekad','Modulen är dold för användaren');return privateResponse(error(e.message,e.status));}throw e}}
    const studentsRoutes=['/api/students','/api/student-supervisors','/api/assessments','/api/comments','/api/overview','/api/kp/assessments','/api/exam/assessments'];
    if(actor&&(studentsRoutes.includes(route)||route.startsWith('/api/personnel'))){const visible=await peopleVisibility(actor);if(studentsRoutes.includes(route)?!visible.students:!visible.personnel)return privateResponse(error('Den här delen är dold för ditt konto.',403))}

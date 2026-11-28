@@ -1,8 +1,7 @@
 'use client';
 import * as Y from 'yjs';
-import {draftKey,writeDraft,recoverDraft,scheduleSave} from './document-drafts';
+import {draftKey,writeDraft,recoverDraft,scheduleSave,bytes64,from64} from './document-drafts';
 import {panelRequest} from './panel-types';
-import {bytes64,from64} from './document-client';
 
 export type NoteScope='private'|'shared';
 export type NoteSession={doc:Y.Doc,scope:NoteScope,user:string,pending:Uint8Array[],saving:Promise<void>|null,error:string,listeners:Set<()=>void>,timer:ReturnType<typeof setTimeout>|null,readonly:boolean};

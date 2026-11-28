@@ -1,6 +1,7 @@
 'use client';
 import * as Y from 'yjs';
-import {bytes64,from64} from './document-client';
+export const bytes64=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
+export const from64=(text:string)=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
 // Account-scoped recovery data. Never store credentials or overwrite another account's draft.
 export function draftKey(user:string,id:string){return 'tc-document-draft-v21:'+encodeURIComponent(user)+':'+encodeURIComponent(id)}
 export function readDraft(key:string):{update:string,state?:string,epoch?:number}|null{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch{return null}}

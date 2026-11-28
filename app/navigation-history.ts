@@ -11,7 +11,7 @@ export function useNavigationHistory<T>(owner:string,ready:boolean,value:T,resto
   if(suppress.current){suppress.current=false;return}
   const previous=current.current;
   const url=new URL(location.href),view=value as any;
-  if(view.docLocation){for(const key of ['document','documentTab']){const text=view.tab==='instructor'&&view.hubView==='documents'?view.docLocation[key]:'';if(text)url.searchParams.set(key,text);else url.searchParams.delete(key)}}
+  for(const key of ['document','documentTab'])url.searchParams.delete(key);
   const entry:Entry<T>={owner,index:previous?.owner===owner?previous.index+1:0,value,url:url.href};
   if(previous?.owner===owner&&JSON.stringify(previous.value)===serialized)return;
   const state={...history.state,tcNavigation:entry};
@@ -31,4 +31,3 @@ export function useNavigationHistory<T>(owner:string,ready:boolean,value:T,resto
   window.addEventListener('popstate',pop);return()=>{generation.current++;window.removeEventListener('popstate',pop)};
  },[owner,ready]);
 }
-export function documentLocationChanged(){window.dispatchEvent(new Event('tc-document-location'))}

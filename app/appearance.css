@@ -38,7 +38,6 @@
  html[data-theme=dark] :is(.panel-module header,.panel-notice,.panel-task,.panel-document-row,.panel-template-row,.panel-favorite,.document-comment,.document-tabs,.commentlog,.comment,.details,.personnelrosterrow,.personnelmoment,.simulatorgroupchildren,.iucategoryhead,.activitytable th,.activitytable td,.gs-pattern th,.gs-pattern td){border-color:var(--ui-line)}
  html[data-theme=dark] :is(.personnelopen:hover,.student:hover,.personnelmenu button:hover,.panel-list-link:hover){background:#ffffff08}
  html[data-theme=dark] :is(.document-workspace,.document-paper-area){background:var(--ui-canvas)}
- html[data-theme=dark] .document-title-row>input{background:transparent;color:var(--ui-text)}
  html[data-theme=dark] :is(.document-tabs .active,.instructor-hub .note-links button.active){color:#ff9292!important;background:transparent!important}
  html[data-theme=dark] :is(.note-links,.notes-placeholder){color:var(--ui-muted)}
  html[data-theme=dark] :is(.document-save,.notes-save,.save-status.saved,.activityrestored){color:#a0ddb4}
@@ -68,13 +67,11 @@
  html[data-theme=dark] :is(.gs-own-day.is-today>span,.gs-own-day.is-today>time){background:#452829;color:#ffd4d4}
  html[data-theme=dark] .gs-own-day{border-color:var(--ui-line)}
  html[data-theme=dark] :is(.gs-priorities,.gs-message,.eyebrow){color:#ffaaa3}
- html[data-theme=dark] .document-suggestion{background:#203e2c;color:var(--ui-text)}
  html[data-theme=dark] .document-paper:not(.note-paper){color-scheme:light;background:#fff;border-color:#bbb;color:#292929}
  html[data-theme=dark] .document-paper:not(.note-paper) :is(.document-header-input,.document-footer-input){background:transparent;color:#666}
  html[data-theme=dark] .document-paper:not(.note-paper) .document-prose{color:#292929}
  html[data-theme=dark] :is(.note-paper,.notes-preview .document-prose){color:var(--ui-text);background:var(--ui-surface)}
  html[data-theme=dark] .note-paper .document-prose{color:var(--ui-text)}
- html[data-theme=dark] .page-settings-thumbnail{color-scheme:light;color:#292929;background:#fff}
  html[data-theme=dark] .archivepreview .printreport{color-scheme:light;color:#111;background:#fff;padding:12px}
  html[data-theme=dark] .modalback{background:#0009}
  html[data-theme=dark] :is(.login,.loginpage){background:var(--ui-canvas);color:var(--ui-text)}
@@ -137,7 +134,7 @@
  html[data-theme=dark] :is(.scenarioselect,.sorthandle){color:var(--ui-muted);background:transparent}
  html[data-theme=dark] :is(.scenarioselect.active,.panel-task .panel-overdue){color:var(--ui-accent-text)}
  html[data-theme=dark] .sorthandle:hover{color:var(--ui-accent-text);background:var(--ui-raised)}
- html[data-theme=dark] .document-formatbar button[aria-pressed=true],html[data-theme=dark] .document-icon-picker button[aria-pressed=true]{background:var(--ui-accent-soft);border-color:#985c54;color:var(--ui-accent-text)}
+ html[data-theme=dark] .document-formatbar button[aria-pressed=true]{background:var(--ui-accent-soft);border-color:#985c54;color:var(--ui-accent-text)}
  html[data-theme=dark] .instructor-hub .note-links button{color:var(--ui-muted)!important;background:transparent!important}
  html[data-theme=dark] .instructor-hub .note-links button.active{color:var(--ui-accent-text)!important;border-bottom-color:var(--ui-accent-text)!important}
  html[data-theme=dark] :is(.note-paper,.notes-preview) :is(.document-prose th,.document-prose td){border-color:var(--ui-line)}
@@ -150,8 +147,7 @@
  html[data-theme=dark] .gs-message{color:#a0ddb4}
  html[data-theme=dark] :is(.supportimages img,.supportimages){border-color:var(--ui-line)}
  /* Paper stays white; the space between its pages follows the canvas. */
- html[data-theme=dark] .document-paper.paginated:not(.note-paper){background:transparent;box-shadow:none}
- html[data-theme=dark] .document-page-sheet{background:#fff;border-color:#bbb;box-shadow:0 2px 12px #0005}
+ 
 }
 
 /* Slightly softer light surfaces; assessment and tour colours stay exact. */

@@ -2,7 +2,8 @@ import type {PoolClient} from 'pg';
 import {timingSafeEqual} from 'node:crypto';
 import {GoogleDrive,backupDestination} from './googledrive';
 import {enqueueBackup,prepareBackup,destinationKey} from './queue';
-import {pdf,decodeDocument,wordFromState,documentBlocks,protocolBlocks,planningExcel,readable} from './render';
+import {pdf,decodeDocument,wordFromState,documentBlocks,planningExcel,readable} from './render';
+import {reportPdf} from './report';
 export function validBackupToken(value:string|null){const expected=process.env.BACKUP_WORKER_TOKEN||process.env.SHAREPOINT_WORKER_TOKEN||'';return expected.length>=32&&!!value&&Buffer.byteLength(value)===Buffer.byteLength(expected)&&timingSafeEqual(Buffer.from(value),Buffer.from(expected))}
 export async function launchWorker(){const origin=process.env.APP_ORIGIN||process.env.URL||'',token=process.env.BACKUP_WORKER_TOKEN||process.env.SHAREPOINT_WORKER_TOKEN||'';if(!/^https:\/\/[^/]+\/?$/.test(origin)||token.length<32)throw Error('Konfigurera APP_ORIGIN och BACKUP_WORKER_TOKEN i Netlify.');const r=await fetch(origin.replace(/\/$/,'')+'/.netlify/functions/sharepoint-backup-background',{method:'POST',headers:{'x-backup-token':token},signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Exportarbetaren kunde inte startas ('+r.status+'). Kontrollera Netlify-funktionen.')}
 export async function processBackup(c:PoolClient,budgetMs=12*60*1000,service=new GoogleDrive(undefined,c)){
@@ -19,7 +20,7 @@ export async function processBackup(c:PoolClient,budgetMs=12*60*1000,service=new
  if(job.kind==='text')await put('',Buffer.from(readable(p),'utf8'),'text/plain');
  if(job.kind==='planning')await put('',await planningExcel(p.data,p.year),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
  if(job.kind==='document'){const state=p.state||p.data?.state;if(typeof state!=='string'||!state)throw Error('Dokumentets sparade innehåll saknas.');await put('.json',Buffer.from(JSON.stringify(p,null,2),'utf8'),'application/json');await put('.docx',await wordFromState(state),'application/vnd.openxmlformats-officedocument.wordprocessingml.document');await put('.pdf',await pdf('',documentBlocks(state),decodeDocument(state).meta.pageSettings),'application/pdf')}
- if(job.kind==='protocol'){await put('.json',Buffer.from(JSON.stringify(p,null,2),'utf8'),'application/json');await put('.pdf',await pdf(p.title,protocolBlocks(p.kind,p.protocol)),'application/pdf')}
+ if(job.kind==='protocol')await put('.pdf',await reportPdf({...p,printedAt:Date.now()}),'application/pdf');
  await c.query("UPDATE sharepoint_backup_jobs SET state='done',error='',lease_until=0 WHERE id=$1",[job.id]);
  }catch(e){const message=e instanceof Error?e.message:'Exporten misslyckades.';const failed=job.attempts>=5||!await backupDestination(c);await c.query("UPDATE sharepoint_backup_jobs SET state=$2,error=$3,next_try_at=$4,lease_until=0 WHERE id=$1",[job.id,failed?'failed':'queued',message,Date.now()+Math.min(60,2**job.attempts)*60000]);await c.query("UPDATE sharepoint_backup_runs SET state=$2,error=$3 WHERE id=$1",[run.id,failed?'failed':'running',message]);return}
  }}finally{await c.query("SELECT pg_advisory_unlock(hashtext('tc-boden-sharepoint-worker'))")}
