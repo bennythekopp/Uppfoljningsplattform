@@ -67,11 +67,10 @@ export default function AnnualReview({store,personId,year,areas,disabled}:{store
  </section>;
 }
 
-const examBadge=(a:ExamAttempt)=>[a.result?formatPercentage(a.result):'',a.outcome==='approved'?'Godkänd':a.outcome==='failed'?'Underkänd':''].filter(Boolean).join(' · ')||'Ej angivet';
-/** Provresultat at the top of the simulator printout, coloured green (godkänd) or red (underkänd). */
+/** Provresultat in the print header: percentages only, green when passed and red when failed. */
 export function AnnualExamsPrint({snapshot}:{snapshot:AnnualSnapshot|null|undefined}){
  const data=normalizeAnnual(snapshot?.data);
- return <section className="personnelprintsection"><h2>Provresultat</h2>{examKeys.map(k=>{const tries=data.exams[k].filter(a=>a.result||a.outcome);return (tries.length?tries:[null]).map((a,i)=><div className="printmoment" key={k+i}><div className="printmomenthead"><h3>{examLabels[k]}{i>0?' – '+attemptLabel(i).toLowerCase():''}</h3><strong className={'printlevel '+(a?.outcome==='approved'?'grön':a?.outcome==='failed'?'röd':'')}>{a?examBadge(a):'Ej angivet'}</strong></div></div>)})}</section>;
+ return <div className="printexams"><small>PROVRESULTAT</small>{examKeys.map(k=>{const tries=data.exams[k].filter(a=>a.result);return <div key={k}><strong>{examLabels[k]}:</strong> {tries.length?tries.map(a=><span key={a.id} className={'printexam '+a.outcome}>{formatPercentage(a.result)}</span>):<span className="printexam">–</span>}</div>})}</div>;
 }
 /** Områden till chef with Nyheter och uppdateringar, shared by every scenario. */
 export function AnnualChefPrint({snapshot}:{snapshot:AnnualSnapshot|null|undefined}){

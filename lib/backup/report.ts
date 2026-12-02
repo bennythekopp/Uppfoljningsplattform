@@ -25,7 +25,8 @@ type Block=
  |{type:'moment',title:string,badge:Badge,compact?:boolean,meta?:string,checklist?:{checked:boolean,title:string}[],comment?:string,comments?:{author:string,time:string,body:string}[]}
  |{type:'table',headers:string[],widths:number[],rows:string[][]}
  |{type:'empty',text:string};
-export type Report={kicker:string,name:string,subtitle:string,summary:SummaryItem[],blocks:Block[],footer:string};
+export type HeaderLine={label:string,values:{text:string,tone:Tone}[]};
+export type Report={kicker:string,name:string,subtitle:string,summary:SummaryItem[],blocks:Block[],footer:string,headerLines?:HeaderLine[]};
 export type ReportKind='KP1'|'KP2'|'Examen'|'Operativ'|'Simulator'|'Elevbedömning';
 export type ReportInput={kind:ReportKind,name:string,protocol:any,archived?:{eventAt:number,authorName?:string,isDraft?:boolean},simulator?:{outcome:string}|null,companions?:any[],scenarioOrder?:string[],supervisors?:SupervisorEvent[],kp?:Partial<Record<'KP1'|'KP2',any>>,printedAt?:number};
 
@@ -79,14 +80,11 @@ function examReport(input:ReportInput):Report{
  return {kicker:input.archived?'TC BODEN · ELEVHISTORIK':'TC BODEN · EXAMENSBEDÖMNING',name:input.name,subtitle:'Examen · Operativ och Simulator',summary:[{text:examOutcomeLabel(p),badge:true,tone:outcomeTone(p.outcome)},...(input.archived?[{text:'Arkiverat vid flytt till Personal'}]:[])],blocks,footer:'TC Boden · Examen'};
 }
 const snapshotOf=(p:any)=>(p?.templateSnapshot||p?.template_snapshot) as IUTemplate|undefined;
-const examText=(a:{result:string,outcome:string})=>[a.result?formatPercentage(a.result):'',a.outcome==='approved'?'Godkänd':a.outcome==='failed'?'Underkänd':''].filter(Boolean).join(' · ')||'Ej angivet';
 /** From 2027: provresultat first, then every scenario protocol of the year, then Områden till chef with nyheter. */
 function scenarioReport(input:ReportInput):Report{
  const main=input.protocol,date=String(main.followupDate??main.followup_date??''),year=date.slice(0,4);
  const order=input.scenarioOrder||[],protocols=[main,...(input.companions||[])].sort((a,b)=>{const ia=order.indexOf(snapshotOf(a)?.scenario?.id||''),ib=order.indexOf(snapshotOf(b)?.scenario?.id||'');return (ia<0?999:ia)-(ib<0?999:ib)});
  const annual=(main.annualSnapshot??main.annual_snapshot) as AnnualSnapshot|null|undefined,data=normalizeAnnual(annual?.data),blocks:Block[]=[];
- blocks.push({type:'heading',text:'Provresultat',size:15});
- for(const k of examKeys){const tries=data.exams[k].filter(a=>a.result||a.outcome);for(const [i,a] of (tries.length?tries:[null]).entries())blocks.push({type:'moment',compact:true,title:examLabels[k]+(i===0?'':i===1?' – omprov':' – omprov '+i),badge:a?{text:examText(a),tone:a.outcome==='approved'?'green':a.outcome==='failed'?'red':''}:{text:'Ej angivet',tone:''}})}
  for(const p of protocols){const t=snapshotOf(p)!,answers=p.answers||{},rows=(t.simulator||[]).flatMap(s=>s.rows||[]),total=rows.reduce((n,row)=>n+(Number(row.max)||0),0),score=rows.reduce((n,row)=>n+(Number(answers[row.id]?.score)||0),0),outcome=p.outcome||'';
   blocks.push({type:'heading',text:t.scenario?.title||'Simulator',size:15});
   blocks.push({type:'detail',label:'Datum',text:[String(p.followupDate??p.followup_date??''),'Ansvarig: '+(p.responsible||''),p.detail?'Script: '+p.detail:''].filter(Boolean).join(' · ')});
@@ -98,7 +96,8 @@ function scenarioReport(input:ReportInput):Report{
  if(!annual?.chefAreas?.length)blocks.push({type:'empty',text:'Inga områden till chef.'});
  for(const area of annual?.chefAreas||[]){const a=data.chef[area.id];blocks.push({type:'moment',compact:true,title:area.title,badge:{text:iuLabels[a?.level||'']||'Ej bedömd',tone:swedishTone(a?.level||'')},comment:a?.comment||undefined})}
  if(data.news)blocks.push({type:'detail',label:'Nyheter och uppdateringar',text:data.news});
- return {kicker:'TC BODEN · INDIVIDUELL UPPFÖLJNING',name:input.name,subtitle:'Simulator · '+year,summary:protocols.map(p=>({text:(snapshotOf(p)?.scenario?.title||'Simulator')+': '+outcomeLabel(p.outcome||''),badge:true,tone:outcomeTone(p.outcome||'')})),blocks,footer:'TC Boden · Utskriven '+stockholmDate(input.printedAt??Date.now())};
+ const headerLines=examKeys.map(k=>({label:examLabels[k],values:data.exams[k].filter(a=>a.result).map(a=>({text:formatPercentage(a.result),tone:(a.outcome==='approved'?'green':a.outcome==='failed'?'red':'') as Tone}))}));
+ return {headerLines,kicker:'TC BODEN · INDIVIDUELL UPPFÖLJNING',name:input.name,subtitle:'Simulator · '+year,summary:protocols.map(p=>({text:(snapshotOf(p)?.scenario?.title||'Simulator')+': '+outcomeLabel(p.outcome||''),badge:true,tone:outcomeTone(p.outcome||'')})),blocks,footer:'TC Boden · Utskriven '+stockholmDate(input.printedAt??Date.now())};
 }
 function followupReport(input:ReportInput):Report{
  if(input.kind==='Simulator'&&snapshotOf(input.protocol)?.scenario)return scenarioReport(input);
@@ -158,11 +157,13 @@ export function renderReport(report:Report,title=report.name){return new Promise
  const flow=(text:string,bold:boolean,size:number,color=TEXT,x=left,w=width)=>{font(bold,size).fillColor(color);doc.text(text||' ',x,doc.y,{width:w,lineGap:1})};
 
  // Header (.printhead)
- const leftW=width*.6,rightW=width-leftW-8*mm;let y=top;
+ const leftW=width*(report.headerLines?.length?.45:.6),rightW=width-leftW-8*mm;let y=top;
  font(true,9);doc.fillColor(RED).text(report.kicker,left,y,{width:leftW,characterSpacing:.5});y+=textHeight(report.kicker,leftW,true,9)+2*mm;
  y+=write(report.name,left,y,leftW,true,23)+1.5*mm;y+=write(report.subtitle,left,y,leftW,false,10,MUTED);
  let ry=top;for(const item of report.summary){if(item.badge){const s=badgeSize({text:item.text,tone:item.tone||''});drawBadge({text:item.text,tone:item.tone||''},left+width-s.w,ry);ry+=s.h+2*mm}else ry+=write(item.text,left+width-rightW,ry,rightW,false,10,TEXT,'right')+2*mm}
- y=Math.max(y,ry)+5*mm;rule(y,RED,2);doc.y=y+7*mm;
+ // Provresultat: small, percentages only, green when passed and red when failed, left of the scenario results.
+ let ey=top;if(report.headerLines?.length){const ex=left+leftW+4*mm,ew=50*mm;font(true,7.5).fillColor(MUTED);doc.text('PROVRESULTAT',ex,ey,{width:ew,characterSpacing:.4});ey+=doc.currentLineHeight()+1.5*mm;for(const line of report.headerLines){font(true,8.5).fillColor(TEXT);doc.text(line.label+': ',ex,ey,{width:ew,continued:true});if(!line.values.length){font(false,8.5).fillColor('#777777');doc.text('–',{continued:false})}else line.values.forEach((v,i)=>{font(true,8.5).fillColor(toneStyle[v.tone].color==='#111111'?MUTED:toneStyle[v.tone].color);doc.text(v.text+(i<line.values.length-1?'  ':''),{continued:i<line.values.length-1})});ey+=doc.currentLineHeight()+1.2*mm}}
+ y=Math.max(y,ry,ey)+5*mm;rule(y,RED,2);doc.y=y+7*mm;
 
  let firstHeading=true;
  for(const b of report.blocks){

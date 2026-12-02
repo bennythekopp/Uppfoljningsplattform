@@ -62,8 +62,7 @@ export function scenarioPrintSet(records:Followup[],record:Followup,template:IUT
 function ScenarioPrint({person,record,template,set}:{person:Person,record:Followup,template:IUTemplate,set:{kind:string,record:Followup|null}[]}){
  const year=record.followupDate.slice(0,4);
  return <article className="printreport personnelprint">
-  <header className="printhead"><div><small>TC BODEN · INDIVIDUELL UPPFÖLJNING</small><h1>{person.name}</h1><p>Simulator · {year}</p></div><div className="printsummary">{set.map(({kind,record:r})=><span key={kind}>{partLabel(template,kind,r||undefined)}: <span className={'followupoutcome '+(r?.outcome||'')}>{r?outcomeLabel(r.outcome):'Ej bedömd'}</span></span>)}</div></header>
-  <AnnualExamsPrint snapshot={record.annualSnapshot}/>
+  <header className="printhead"><div><small>TC BODEN · INDIVIDUELL UPPFÖLJNING</small><h1>{person.name}</h1><p>Simulator · {year}</p></div><AnnualExamsPrint snapshot={record.annualSnapshot}/><div className="printsummary">{set.map(({kind,record:r})=><span key={kind}>{partLabel(template,kind,r||undefined)}: <span className={'followupoutcome '+(r?.outcome||'')}>{r?outcomeLabel(r.outcome):'Ej bedömd'}</span></span>)}</div></header>
   {set.map(({kind,record:r})=>{const t=r?.templateSnapshot,rows=t?t.simulator.flatMap(s=>s.rows):[],total=rows.reduce((n,row)=>n+row.max,0),score=rows.reduce((n,row)=>n+(r?.answers[row.id]?.score??0),0);
    return <section className="personnelprintsection scenarioprintsection" key={kind}><h2>{partLabel(template,kind,r||undefined)}</h2>{!r||!t?<p className="printempty">Ingen sparad bedömning {year}.</p>:<>
     <p className="personnelprintdetail"><strong>Datum:</strong> {r.followupDate} · <strong>Ansvarig:</strong> {r.responsible}{r.detail&&<> · <strong>Script:</strong> {r.detail}</>}</p>
