@@ -4,7 +4,7 @@ import SmoothDisclosure from './smooth-disclosure';
 import {useSmoothView} from './use-smooth-view';
 import SaveStatus from './save-status';
 import {visibleIUTemplate,legacyTemplate,scenarioTemplate,scenarioKind,scenarioIdOf,scenarioModelActive,chefAreas,type AnnualSnapshot} from './iu-types';
-import AnnualReview,{AnnualPrint,createAnnualStore,flushAnnual,type AnnualStore} from './annual-review';
+import AnnualReview,{AnnualExamsPrint,AnnualChefPrint,createAnnualStore,flushAnnual,type AnnualStore} from './annual-review';
 import ConfirmRemoval from './confirm-removal';
 import StudentHistory from './student-history';
 import {pdfFileName,outputReport} from './pdf-print';
@@ -50,6 +50,30 @@ function PreviousComment({record,momentId}:{record:Followup|null,momentId:string
  const comment=record?.answers[momentId]?.comment?.trim();
  return <section className="previouscomment" aria-label="Kommentar från senaste uppföljningen"><header><strong>Kommentar från senaste uppföljningen</strong>{record&&<small>{record.followupDate} · {record.responsible}</small>}</header><p>{comment||(record?'Ingen kommentar för momentet i den uppföljningen.':'Ingen tidigare uppföljning finns för denna del.')}</p></section>;
 }
+/** The scenario protocols printed together: the chosen one plus the latest saved protocol of every other scenario that year. */
+export function scenarioPrintSet(records:Followup[],record:Followup,template:IUTemplate){
+ const year=record.followupDate.slice(0,4),order=(template.scenarios||[]).map(s=>scenarioKind(s.id));
+ const latest=new Map<string,Followup>();
+ for(const r of [...records].sort((a,b)=>b.followupDate.localeCompare(a.followupDate)||b.updatedAt-a.updatedAt))if(scenarioIdOf(r.kind)&&r.followupDate.startsWith(year+'-')&&!latest.has(r.kind))latest.set(r.kind,r);
+ latest.set(record.kind,record);
+ const kinds=[...order,...[...latest.keys()].filter(k=>!order.includes(k))];
+ return kinds.map(kind=>({kind,record:latest.get(kind)||null}));
+}
+function ScenarioPrint({person,record,template,set}:{person:Person,record:Followup,template:IUTemplate,set:{kind:string,record:Followup|null}[]}){
+ const year=record.followupDate.slice(0,4);
+ return <article className="printreport personnelprint">
+  <header className="printhead"><div><small>TC BODEN · INDIVIDUELL UPPFÖLJNING</small><h1>{person.name}</h1><p>Simulator · {year}</p></div><div className="printsummary">{set.map(({kind,record:r})=><span key={kind}>{partLabel(template,kind,r||undefined)}: <span className={'followupoutcome '+(r?.outcome||'')}>{r?outcomeLabel(r.outcome):'Ej bedömd'}</span></span>)}</div></header>
+  <AnnualExamsPrint snapshot={record.annualSnapshot}/>
+  {set.map(({kind,record:r})=>{const t=r?.templateSnapshot,rows=t?t.simulator.flatMap(s=>s.rows):[],total=rows.reduce((n,row)=>n+row.max,0),score=rows.reduce((n,row)=>n+(r?.answers[row.id]?.score??0),0);
+   return <section className="personnelprintsection scenarioprintsection" key={kind}><h2>{partLabel(template,kind,r||undefined)}</h2>{!r||!t?<p className="printempty">Ingen sparad bedömning {year}.</p>:<>
+    <p className="personnelprintdetail"><strong>Datum:</strong> {r.followupDate} · <strong>Ansvarig:</strong> {r.responsible}{r.detail&&<> · <strong>Script:</strong> {r.detail}</>}</p>
+    <p className="personnelprintdetail personnelprintsimulator"><strong>Poäng:</strong> {score} / {total} · <strong>Godkäntgräns:</strong> {t.passingScore} · <strong>Bedömning:</strong> <span className={'followupoutcome '+r.outcome}>{outcomeLabel(r.outcome)}</span></p>
+    {t.simulator.map(section=><div key={section.id||section.title}><h3 className="annualprintsubtitle">{section.title}</h3>{section.rows.map(row=><div className="printmoment" key={row.id}><div className="printmomenthead"><h3>{row.title}</h3><strong className="printlevel">{r.answers[row.id]?.score==null?'Ej bedömd':r.answers[row.id].score} / {row.max}</strong></div>{r.answers[row.id]?.comment&&<p className="personnelprintcomment"><strong>Kommentar:</strong> {r.answers[row.id].comment}</p>}</div>)}</div>)}
+   </>}</section>})}
+  <AnnualChefPrint snapshot={record.annualSnapshot}/>
+  <footer className="personnelprintfooter">TC Boden · Utskriven {new Date().toLocaleDateString('sv-SE')}</footer>
+ </article>;
+}
 function PrintFollowup({person,record,template:currentTemplate,simulator,year}:{person:Person,record:Followup,template:IUTemplate,simulator:Followup|null,year:string}){
  const template=record.templateSnapshot||currentTemplate;
  const total=template.simulator.flatMap(s=>s.rows).reduce((sum,row)=>sum+row.max,0);
@@ -66,7 +90,6 @@ function PrintFollowup({person,record,template:currentTemplate,simulator,year}:{
   </>:<>
    <p className="personnelprintdetail"><strong>Poäng:</strong> {score} / {total} · <strong>Godkäntgräns:</strong> {template.passingScore} · <strong>Bedömda delmoment:</strong> {rows.filter(row=>record.answers[row.id]?.score!=null).length} / {rows.length}</p>
    {template.simulator.map(section=><section className="personnelprintsection" key={section.id||section.title}><h2>{section.title}</h2>{section.rows.map(row=><div className="printmoment" key={row.id}><div className="printmomenthead"><h3>{row.title}</h3><strong className="printlevel">{record.answers[row.id]?.score==null?'Ej bedömd':record.answers[row.id].score} / {row.max}</strong></div>{record.answers[row.id]?.comment&&<p className="personnelprintcomment"><strong>Kommentar:</strong> {record.answers[row.id].comment}</p>}</div>)}</section>)}
-   {record.annualSnapshot&&<AnnualPrint snapshot={record.annualSnapshot}/>}
   </>}
   <footer className="personnelprintfooter">TC Boden · Utskriven {new Date().toLocaleDateString('sv-SE')}</footer>
  </article>;
@@ -123,7 +146,7 @@ export default function Personnel({draftStore,userName,onStudentsChanged,templat
  async function removeAssessment(){if(!selected||!removal)return;setBusy(true);try{await flushFollowupDrafts(draftStore);const pair=draftPair(selected.id,removal.kind),result=await request('/api/personnel/followups',body('DELETE',{personId:selected.id,kind:removal.kind,id:removal.id,revision:draftStore.revisions[pair]||0}));draftStore.revisions[pair]=result.revision;setRecords(list=>list.filter(r=>r.id!==removal.id));if(result.clearedDraft){for(const [key,d] of Object.entries(draftStore.forms))if(d.form.personId===selected.id&&d.form.kind===removal.kind)delete draftStore.forms[key];delete draftStore.active[pair];if(kind===removal.kind)commit(fresh(selected.id,kind,userName),false)}else if(form&&form.id===removal.id){delete draftStore.forms[draftKey(form)];restore(selected.id,kind)}setPrintingRecord(null);setRemoval(null);await reload();setMessage('Bedömningen är borttagen.')}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}}
  async function printFollowup(record:Followup,asPdf=false){
   if(!selected||busy)return;setBusy(true);
-  try{const list=await request('/api/personnel/followups?personId='+encodeURIComponent(selected.id)) as Followup[];if(printPersonId.current!==record.personnelId)return;const latest=list.find(item=>item.id===record.id);if(!latest)throw Error('Protokollet finns inte längre.');setRecords(list);pdfFilename.current=asPdf?pdfFileName(selected.name,latest.kind==='op'?'Praktisk kontroll':partLabel(template,latest.kind,latest),latest.followupDate):null;setPrintingRecord(latest)}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
+  try{const list=await request('/api/personnel/followups?personId='+encodeURIComponent(selected.id)) as Followup[];if(printPersonId.current!==record.personnelId)return;const latest=list.find(item=>item.id===record.id);if(!latest)throw Error('Protokollet finns inte längre.');setRecords(list);pdfFilename.current=asPdf?pdfFileName(selected.name,latest.kind==='op'?'Praktisk kontroll':'Simulator',latest.followupDate):null;setPrintingRecord(latest)}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
  }
  // From 2027 the history also lists the earlier Operativ and Simulator protocols.
  const historyRecords=records.filter(record=>record.kind===kind||scenarioMode&&kind!=='op'&&kind!=='simulator'&&(record.kind==='op'||record.kind==='simulator'));
@@ -143,5 +166,5 @@ export default function Personnel({draftStore,userName,onStudentsChanged,templat
  {historyOpen&&selected&&typeof document!=="undefined"&&createPortal(<div className="modalback" onClick={()=>setHistoryOpen(false)}><section className="modal personnelhistorymodal" role="dialog" aria-modal="true" aria-labelledby="followup-history-title" onClick={e=>e.stopPropagation()}><div className="historymodalhead"><div><h2 id="followup-history-title">Historik – {partLabel(template,kind)}</h2><p>{selected.name}</p></div><button autoFocus type="button" className="historyclose" aria-label="Stäng historik" onClick={()=>setHistoryOpen(false)}><X size={22}/></button></div><div className="personnelhistory">{historyRecords.length===0?<p>Inga uppföljningar sparade för denna del ännu.</p>:historyRecords.map(record=><div className={'personnelhistoryrow '+(record.outcome||'undecided')} key={record.id}><button type="button" onClick={()=>load(record)}><span><strong>{record.followupDate}</strong><small>{record.kind!==kind?partLabel(template,record.kind,record)+' · ':''}Ansvarig: {record.responsible}</small></span><span className={'followupoutcome '+record.outcome}>{outcomeLabel(record.outcome)}</span></button><button type="button" className="personnelhistoryprint" onClick={()=>void printFollowup(record)} aria-label={`Skriv ut ${record.followupDate}`}><Printer size={16}/> Skriv ut</button><button type="button" className="personnelhistorypdf" onClick={()=>void printFollowup(record,true)} aria-label={`Spara som PDF ${record.followupDate}`}><Download size={16}/> Spara som PDF</button><button type="button" className="editicon deleteicon" disabled={busy} aria-label={'Ta bort bedömning '+record.followupDate} onClick={()=>setRemoval({id:record.id,kind:record.kind,date:record.followupDate})}><Trash2 size={17}/></button></div>)}</div></section></div>,document.body)}
  <ConfirmRemoval open={!!removal} busy={busy} onCancel={()=>setRemoval(null)} onConfirm={()=>void removeAssessment()} message={removal?('Bedömningen för '+selected?.name+' · '+partLabel(template,removal.kind)+' · '+(removal.date||'pågående')+' tas bort med sina kommentarer. Övriga protokoll finns kvar.'):''}/>
  {editing&&<div className="modalback" onClick={()=>setEditing(null)}><form className="modal" onClick={e=>e.stopPropagation()} onSubmit={rename}><h2>Redigera namn</h2><label>Namn<input autoFocus required maxLength={120} value={editName} onChange={e=>setEditName(e.target.value)}/></label><div className="modalactions"><button className="cancel-button" type="button" onClick={()=>setEditing(null)}>Avbryt</button><button className="primary" disabled={busy}>Spara namn</button></div></form></div>}
- </div>{selected&&printable&&printable.personnelId===selected.id&&typeof document!=="undefined"&&createPortal(<PrintFollowup person={selected} record={printable} template={template} simulator={currentYearSimulatorFollowup(records,year)} year={year}/>,document.body)}</>
+ </div>{selected&&printable&&printable.personnelId===selected.id&&typeof document!=="undefined"&&createPortal(scenarioIdOf(printable.kind)?<ScenarioPrint person={selected} record={printable} template={template} set={scenarioPrintSet(records,printable,template)}/>:<PrintFollowup person={selected} record={printable} template={template} simulator={currentYearSimulatorFollowup(records,year)} year={year}/>,document.body)}</>
 }

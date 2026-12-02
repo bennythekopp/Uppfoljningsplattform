@@ -43,6 +43,14 @@ const call=async(mod,method,url,body)=>{const r=await mod[method](new Request(pr
  // Backup PDF uses the scenario name and includes the shared part.
  const {reportFileBase,reportFileType,reportDate,reportPdf}=require(root+'/lib/backup/report.ts');const row=(await engine.query("SELECT * FROM personnel_followups WHERE kind=$1",[kind])).rows[0];const input={kind:'Simulator',name:'Per Personal',protocol:row};
  assert.equal(reportFileBase('Per Personal',reportFileType(input),reportDate(input)),'Per Personal_Scenario 2_'+Y.slice(2)+'0301');const pdf=await reportPdf(input);assert.equal(pdf.subarray(0,4).toString(),'%PDF');
+ // A second scenario protocol is printed together with the first, test results on top.
+ const s1rows=moments.template.simulator.filter(x=>x.scenarioId==='scenario-1').flatMap(x=>x.rows);const d1=await call(drafts,'PUT','/api/personnel/drafts',{personId:'staff',kind:'scenario:scenario-1',revision:0,form:{personId:'staff',kind:'scenario:scenario-1',followupDate:date,responsible:'Erik Nilsson',detail:'Script B',summary:'',news:'',localResult:'',centralResult:'',outcome:'',answers:{[s1rows[0].id]:{score:1}}}});
+ assert.equal((await call(followups,'POST','/api/personnel/followups',{personId:'staff',kind:'scenario:scenario-1',followupDate:date,responsible:'Erik Nilsson',detail:'Script B',summary:'',news:'',localResult:'',centralResult:'',outcome:'requires_completion',answers:{[s1rows[0].id]:{score:1}},draftRevision:d1.body.revision})).status,200);
+ const {snapshot,buildJobs}=require(root+'/lib/backup/queue.ts'),client={query:async(sql,args)=>{const r=await engine.query(sql,args);return {rows:r.rows,rowCount:r.affectedRows||r.rows.length}}};
+ const job=buildJobs(await snapshot(client),new Date().toISOString()).find(j=>j.kind==='protocol'&&j.path.endsWith('Per Personal_Scenario 2_'+Y.slice(2)+'0301'));assert.ok(job,'scenario protocol job');assert.equal(job.payload.companions.length,1);
+ const {buildReport}=require(root+'/lib/backup/report.ts'),headings=buildReport(job.payload).blocks.filter(b=>b.type==='heading').map(b=>b.text);assert.deepEqual(headings,['Provresultat','Scenario 1','Scenario 2','Områden till chef']);
+ const combined=await reportPdf(job.payload);
+ if(process.env.QA_EXPORT_DIR)fs.writeFileSync(path.join(process.env.QA_EXPORT_DIR,'combined.pdf'),combined);
  if(process.env.QA_EXPORT_DIR){fs.mkdirSync(process.env.QA_EXPORT_DIR,{recursive:true});fs.writeFileSync(path.join(process.env.QA_EXPORT_DIR,'scenario.pdf'),pdf)}
  console.log('PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF.');await engine.close();
 })().catch(e=>{console.error(e);process.exitCode=1});

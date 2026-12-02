@@ -27,7 +27,7 @@ type Block=
  |{type:'empty',text:string};
 export type Report={kicker:string,name:string,subtitle:string,summary:SummaryItem[],blocks:Block[],footer:string};
 export type ReportKind='KP1'|'KP2'|'Examen'|'Operativ'|'Simulator'|'Elevbedömning';
-export type ReportInput={kind:ReportKind,name:string,protocol:any,archived?:{eventAt:number,authorName?:string,isDraft?:boolean},simulator?:{outcome:string}|null,supervisors?:SupervisorEvent[],kp?:Partial<Record<'KP1'|'KP2',any>>,printedAt?:number};
+export type ReportInput={kind:ReportKind,name:string,protocol:any,archived?:{eventAt:number,authorName?:string,isDraft?:boolean},simulator?:{outcome:string}|null,companions?:any[],scenarioOrder?:string[],supervisors?:SupervisorEvent[],kp?:Partial<Record<'KP1'|'KP2',any>>,printedAt?:number};
 
 const RED='#a90000',TEXT='#111111',MUTED='#444444',mm=72/25.4;
 const stockholmDate=(value:number)=>new Date(value).toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
@@ -78,7 +78,30 @@ function examReport(input:ReportInput):Report{
  }
  return {kicker:input.archived?'TC BODEN · ELEVHISTORIK':'TC BODEN · EXAMENSBEDÖMNING',name:input.name,subtitle:'Examen · Operativ och Simulator',summary:[{text:examOutcomeLabel(p),badge:true,tone:outcomeTone(p.outcome)},...(input.archived?[{text:'Arkiverat vid flytt till Personal'}]:[])],blocks,footer:'TC Boden · Examen'};
 }
+const snapshotOf=(p:any)=>(p?.templateSnapshot||p?.template_snapshot) as IUTemplate|undefined;
+const examText=(a:{result:string,outcome:string})=>[a.result?formatPercentage(a.result):'',a.outcome==='approved'?'Godkänd':a.outcome==='failed'?'Underkänd':''].filter(Boolean).join(' · ')||'Ej angivet';
+/** From 2027: provresultat first, then every scenario protocol of the year, then Områden till chef with nyheter. */
+function scenarioReport(input:ReportInput):Report{
+ const main=input.protocol,date=String(main.followupDate??main.followup_date??''),year=date.slice(0,4);
+ const order=input.scenarioOrder||[],protocols=[main,...(input.companions||[])].sort((a,b)=>{const ia=order.indexOf(snapshotOf(a)?.scenario?.id||''),ib=order.indexOf(snapshotOf(b)?.scenario?.id||'');return (ia<0?999:ia)-(ib<0?999:ib)});
+ const annual=(main.annualSnapshot??main.annual_snapshot) as AnnualSnapshot|null|undefined,data=normalizeAnnual(annual?.data),blocks:Block[]=[];
+ blocks.push({type:'heading',text:'Provresultat',size:15});
+ for(const k of examKeys){const tries=data.exams[k].filter(a=>a.result||a.outcome);for(const [i,a] of (tries.length?tries:[null]).entries())blocks.push({type:'moment',compact:true,title:examLabels[k]+(i===0?'':i===1?' – omprov':' – omprov '+i),badge:a?{text:examText(a),tone:a.outcome==='approved'?'green':a.outcome==='failed'?'red':''}:{text:'Ej angivet',tone:''}})}
+ for(const p of protocols){const t=snapshotOf(p)!,answers=p.answers||{},rows=(t.simulator||[]).flatMap(s=>s.rows||[]),total=rows.reduce((n,row)=>n+(Number(row.max)||0),0),score=rows.reduce((n,row)=>n+(Number(answers[row.id]?.score)||0),0),outcome=p.outcome||'';
+  blocks.push({type:'heading',text:t.scenario?.title||'Simulator',size:15});
+  blocks.push({type:'detail',label:'Datum',text:[String(p.followupDate??p.followup_date??''),'Ansvarig: '+(p.responsible||''),p.detail?'Script: '+p.detail:''].filter(Boolean).join(' · ')});
+  blocks.push({type:'detail',label:'Poäng',text:`${score} / ${total} · Godkäntgräns: ${t.passingScore??0}`});
+  blocks.push({type:'badges',items:[{label:'Bedömning',badge:{text:outcomeLabel(outcome),tone:outcomeTone(outcome)}}]});
+  for(const section of t.simulator||[]){blocks.push({type:'subheading',text:section.title});for(const row of section.rows||[]){const a=answers[row.id];blocks.push({type:'moment',compact:true,title:row.title,badge:{text:(a?.score==null?'Ej bedömd':String(a.score))+' / '+(row.max??0),tone:''},comment:a?.comment||undefined})}}
+ }
+ blocks.push({type:'heading',text:'Områden till chef',size:15});
+ if(!annual?.chefAreas?.length)blocks.push({type:'empty',text:'Inga områden till chef.'});
+ for(const area of annual?.chefAreas||[]){const a=data.chef[area.id];blocks.push({type:'moment',compact:true,title:area.title,badge:{text:iuLabels[a?.level||'']||'Ej bedömd',tone:swedishTone(a?.level||'')},comment:a?.comment||undefined})}
+ if(data.news)blocks.push({type:'detail',label:'Nyheter och uppdateringar',text:data.news});
+ return {kicker:'TC BODEN · INDIVIDUELL UPPFÖLJNING',name:input.name,subtitle:'Simulator · '+year,summary:protocols.map(p=>({text:(snapshotOf(p)?.scenario?.title||'Simulator')+': '+outcomeLabel(p.outcome||''),badge:true,tone:outcomeTone(p.outcome||'')})),blocks,footer:'TC Boden · Utskriven '+stockholmDate(input.printedAt??Date.now())};
+}
 function followupReport(input:ReportInput):Report{
+ if(input.kind==='Simulator'&&snapshotOf(input.protocol)?.scenario)return scenarioReport(input);
  const raw=input.protocol||{},operational=input.kind==='Operativ';
  const r={followupDate:raw.followupDate??raw.followup_date??'',responsible:raw.responsible??'',detail:raw.detail??'',summary:raw.summary??'',news:raw.news??'',localResult:String(raw.localResult??raw.local_result??''),centralResult:String(raw.centralResult??raw.central_result??''),outcome:raw.outcome??'',answers:raw.answers||{}};
  const t=(raw.templateSnapshot||raw.template_snapshot||{op:[],chef:[],simulator:[],passingScore:40}) as IUTemplate,template={...t,op:t.op||[],chef:t.chef||[],simulator:t.simulator||[]};
@@ -96,15 +119,6 @@ function followupReport(input:ReportInput):Report{
   const rows=template.simulator.flatMap(s=>s.rows||[]),total=rows.reduce((sum,row)=>sum+(Number(row.max)||0),0),score=rows.reduce((sum,row)=>sum+(Number(r.answers[row.id]?.score)||0),0);
   blocks.push({type:'detail',label:'Poäng',text:`${score} / ${total} · Godkäntgräns: ${template.passingScore??40} · Bedömda delmoment: ${rows.filter(row=>r.answers[row.id]?.score!=null).length} / ${rows.length}`});
   for(const section of template.simulator){blocks.push({type:'heading',text:section.title,size:15});for(const row of section.rows||[]){const a=r.answers[row.id];blocks.push({type:'moment',compact:true,title:row.title,badge:{text:(a?.score==null?'Ej bedömd':String(a.score))+' / '+(row.max??0),tone:''},comment:a?.comment||undefined})}}
-  const annual=(raw.annualSnapshot??raw.annual_snapshot) as AnnualSnapshot|null|undefined;
-  if(annual){const data=normalizeAnnual(annual.data);
-   blocks.push({type:'heading',text:'Områden till chef',size:15});
-   if(!annual.chefAreas?.length)blocks.push({type:'empty',text:'Inga områden till chef.'});
-   for(const area of annual.chefAreas||[]){const a=data.chef[area.id];blocks.push({type:'moment',compact:true,title:area.title,badge:{text:iuLabels[a?.level||'']||'Ej bedömd',tone:swedishTone(a?.level||'')},comment:a?.comment||undefined})}
-   blocks.push({type:'subheading',text:'Nyheter och provresultat'});
-   if(data.news)blocks.push({type:'detail',label:'Nyheter och uppdateringar',text:data.news});
-   for(const k of examKeys){const tries=data.exams[k].filter(a=>a.result||a.outcome);for(const [i,a] of (tries.length?tries:[null]).entries())blocks.push({type:'moment',compact:true,title:examLabels[k]+(i===0?'':i===1?' – omprov':' – omprov '+i),badge:a?{text:[a.result?formatPercentage(a.result):'',a.outcome==='approved'?'Godkänd':a.outcome==='failed'?'Underkänd':''].filter(Boolean).join(' · ')||'Ej angivet',tone:a.outcome==='approved'?'green':a.outcome==='failed'?'red':''}:{text:'Ej angivet',tone:''}})}
-  }
  }
  return {kicker:'TC BODEN · INDIVIDUELL UPPFÖLJNING',name:input.name,subtitle:(operational?'Praktisk kontroll':'Simulator'+((t as any).scenario?.title?' · '+(t as any).scenario.title:''))+' · '+r.followupDate,summary:[{text:'Ansvarig: '+r.responsible},{text:outcomeLabel(r.outcome),badge:true,tone:outcomeTone(r.outcome)}],blocks,footer:'TC Boden · Utskriven '+stockholmDate(input.printedAt??Date.now())};
 }
