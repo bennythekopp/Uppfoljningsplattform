@@ -92,3 +92,8 @@
 .scenarioeditoractions .secondary{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:700px){.annualattempt{grid-template-columns:1fr 1fr}.annualattempt>strong{grid-column:1/-1}.annualoutcome{grid-column:1/-1}}
 @media print{.printexams{display:flex;flex-direction:column;gap:1mm;font-size:8.5pt;line-height:1.3;margin-left:auto;white-space:nowrap}.printexams small{font-size:7pt;color:#666;letter-spacing:.05em;font-weight:700}.printexam{font-weight:700;margin-right:2.5mm;color:#444}.printexam.approved{color:#23623c}.printexam.failed{color:#982519}}
+.scenarioeditorpicker{display:flex;flex-direction:column;gap:6px;font-weight:700;min-width:260px}
+.scenarioeditorpicker select{min-height:44px;font-size:16px}
+.scenarioeditorhead{justify-content:flex-start;align-items:flex-end}
+
+.scenarioeditorhead .secondary{min-height:44px}
