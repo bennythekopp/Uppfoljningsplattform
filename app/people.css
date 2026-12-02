@@ -69,10 +69,12 @@
 .scenariopicker small{color:var(--ui-muted,#666)}
 .annualreview{margin-top:26px;border-top:2px solid var(--ui-line,#e3e3e3);padding-top:18px}
 .annualnote{margin-bottom:12px}
-.annualexams h2{margin:0 0 12px}
+.annualexams{margin-top:18px;border-top:1px solid var(--ui-line,#e3e3e3);padding-top:14px}
+.annualsubtitle{margin:0 0 10px;font-size:16px}
+@media print{.annualprintsubtitle{font-size:12pt;margin:5mm 0 3mm;break-after:avoid}}
 .annualexam{border:1px solid var(--ui-line,#ddd);border-radius:10px;padding:10px 14px 14px;margin:14px 0 0;min-width:0}
 .annualexam legend{font-weight:700;padding:0 6px}
-.annualattempt{display:grid;grid-template-columns:90px minmax(130px,1fr) minmax(110px,1fr) auto 40px;gap:10px;align-items:end;padding:8px 0;border-bottom:1px solid var(--ui-line,#eee)}
+.annualattempt{display:grid;grid-template-columns:90px minmax(110px,220px) auto 40px;gap:10px;align-items:end;padding:8px 0;border-bottom:1px solid var(--ui-line,#eee)}
 .annualattempt:last-of-type{border-bottom:0}
 .annualattempt>strong{align-self:center}
 .annualattempt label{display:flex;flex-direction:column;gap:4px;font-size:13px}

@@ -25,7 +25,7 @@ function validAnnual(value:any,chefIds:Set<string>,previous:AnnualData):value is
  for(const key of examKeys){
   const attempts=value.exams[key];if(!Array.isArray(attempts)||attempts.length>10)return false;
   for(const a of attempts){
-   if(!a||typeof a!=='object'||typeof a.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(a.id)||!validDate(a.date)||!['','approved','failed'].includes(a.outcome))return false;
+   if(!a||typeof a!=='object'||typeof a.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(a.id)||a.date!==undefined&&!validDate(a.date)||!['','approved','failed'].includes(a.outcome))return false;
    if(typeof a.result!=='string'||a.result.length>20||percentageValue(a.result)===null)return false;
   }
  }
@@ -48,7 +48,7 @@ async function PUTHandler(req:Request){try{
   if(previous.revision!==revision)return error('Områden till chef eller provresultat har ändrats av någon annan. Ladda om sidan innan du fortsätter.',409);
   const chefIds=new Set(chefAreas(await loadIUTemplate(connection)).map(a=>a.id));
   if(!validAnnual(data,chefIds,previous.data))return error('Kontrollera bedömningarna och att provresultat anges i procent mellan 0 och 100.',400);
-  const clean:AnnualData={news:data.news,chef:Object.fromEntries(Object.entries(data.chef).map(([id,a])=>[id,{level:a.level||'',comment:a.comment||''}])),exams:Object.fromEntries(examKeys.map(k=>[k,data.exams[k].map(a=>({id:a.id,date:a.date,result:percentageValue(a.result)??'',outcome:a.outcome}))])) as AnnualData['exams']};
+  const clean:AnnualData={news:data.news,chef:Object.fromEntries(Object.entries(data.chef).map(([id,a])=>[id,{level:a.level||'',comment:a.comment||''}])),exams:Object.fromEntries(examKeys.map(k=>[k,data.exams[k].map(a=>({id:a.id,result:percentageValue(a.result)??'',outcome:a.outcome}))])) as AnnualData['exams']};
   const next=revision+1,now=Date.now();
   await connection.prepare('INSERT INTO personnel_annual_reviews(personnel_id,year,data,revision,updated_at,updated_by) VALUES(?,?,?::jsonb,?,?,?) ON CONFLICT(personnel_id,year) DO UPDATE SET data=EXCLUDED.data,revision=EXCLUDED.revision,updated_at=EXCLUDED.updated_at,updated_by=EXCLUDED.updated_by').bind(personId,year,JSON.stringify(clean),next,now,u.email).run();
   return Response.json({revision:next,data:clean});

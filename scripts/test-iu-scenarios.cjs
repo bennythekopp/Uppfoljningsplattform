@@ -22,7 +22,7 @@ const call=async(mod,method,url,body)=>{const r=await mod[method](new Request(pr
  // Shared part: chef areas, news and exams with a retake; revisions protect concurrent edits.
  const {chefAreas}=require(root+'/app/iu-types.ts');const chef=chefAreas(moments.template);assert.ok(chef.length>0,'chef areas from the chef category');
  const data={news:'Ny TDOK',chef:{[chef[0].id]:{level:'Gul',comment:'Följ upp'}},exams:{systemH:[{id:'h1',date:'2027-01-10',result:'55',outcome:'failed'},{id:'h2',date:'2027-02-01',result:'92,5',outcome:'approved'}],systemM:[{id:'m1',date:'2027-01-10',result:'88',outcome:'approved'}],local:[]}};
- let a=await call(annual,'PUT','/api/personnel/annual',{personId:'staff',year:Y,data,revision:0});assert.equal(a.status,200,JSON.stringify(a.body));assert.equal(a.body.data.exams.systemH[1].result,'92.5');
+ let a=await call(annual,'PUT','/api/personnel/annual',{personId:'staff',year:Y,data,revision:0});assert.equal(a.status,200,JSON.stringify(a.body));assert.equal(a.body.data.exams.systemH[1].result,'92.5');assert.equal(a.body.data.exams.systemH[0].date,undefined,'test dates are not stored');
  assert.equal((await call(annual,'PUT','/api/personnel/annual',{personId:'staff',year:Y,data,revision:0})).status,409);
  assert.equal((await call(annual,'PUT','/api/personnel/annual',{personId:'staff',year:Y,data:{...data,exams:{...data.exams,local:[{id:'l1',date:'',result:'120',outcome:''}]}},revision:1})).status,400);
  assert.equal((await call(annual,'PUT','/api/personnel/annual',{personId:'staff',year:Y,data:{...data,chef:{'okänd':{level:'Grön'}}},revision:1})).status,400);

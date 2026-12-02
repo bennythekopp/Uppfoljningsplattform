@@ -54,7 +54,7 @@ export function chefAreas(template:IUTemplate):IUArea[]{
 export const examKeys=['systemH','systemM','local'] as const;
 export type ExamKey=typeof examKeys[number];
 export const examLabels:Record<ExamKey,string>={systemH:'System H',systemM:'System M',local:'Lokalt'};
-export type ExamAttempt={id:string,date:string,result:string,outcome:''|'approved'|'failed'};
+export type ExamAttempt={id:string,date?:string,result:string,outcome:''|'approved'|'failed'};
 export type AnnualData={chef:Record<string,{level?:string,comment?:string}>,news:string,exams:Record<ExamKey,ExamAttempt[]>};
 export type AnnualSnapshot={year:string,data:AnnualData,chefAreas:IUArea[]};
 export const emptyAnnual=():AnnualData=>({chef:{},news:'',exams:{systemH:[],systemM:[],local:[]}});
