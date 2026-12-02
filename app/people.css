@@ -95,5 +95,5 @@
 .scenarioeditorpicker{display:flex;flex-direction:column;gap:6px;font-weight:700;min-width:260px}
 .scenarioeditorpicker select{min-height:44px;font-size:16px}
 .scenarioeditorhead{justify-content:flex-start;align-items:flex-end}
-.scenarioeditorhead p{flex-basis:100%}
+
 .scenarioeditorhead .secondary{min-height:44px}
