@@ -57,6 +57,8 @@ const policies:Record<string,Record<string,readonly Role[]|'public'>>={
  '/api/personnel/moments':{GET:instructors,POST:instructors,PUT:instructors,DELETE:instructors},
  '/api/personnel/operational-categories':{POST:instructors,PUT:instructors,PATCH:instructors,DELETE:instructors},
  '/api/personnel/simulator-moments':{POST:instructors,PUT:instructors,DELETE:instructors},
+ '/api/personnel/scenarios':{GET:instructors,POST:instructors,PUT:instructors,DELETE:instructors},
+ '/api/personnel/annual':{GET:instructors,PUT:instructors},
  '/api/personnel/responsibles':{GET:instructors},
  '/api/personnel/student-history':{GET:instructors,DELETE:instructors},
  '/api/admin/activity':{GET:['Administratör'],POST:['Administratör']},

@@ -117,16 +117,19 @@ export async function followupTransaction<T>(personId:string,kind:string,work:(c
 }
 
 export type SimulatorChildInput={id?:string,title:string,description:string,maxScore:number};
-export async function saveSimulatorGroup(input:{id?:string,title:string,description:string,children:SimulatorChildInput[]},actor:string){
+export async function saveSimulatorGroup(input:{id?:string,title:string,description:string,scenarioId?:string,children:SimulatorChildInput[]},actor:string){
  const client=await transactionClient();
  try{
   await client.query('BEGIN');const now=Date.now(),id=input.id||'sim-group-'+crypto.randomUUID();
   if(input.id){const found=await client.query('SELECT id FROM iu_simulator_groups WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[id]);if(!found.rowCount){await client.query('ROLLBACK');return null}}
+  let scenarioId:string|null=null;
+  if(input.scenarioId){const scenario=await client.query('SELECT id FROM iu_scenarios WHERE id=$1 AND deleted_at IS NULL FOR SHARE',[input.scenarioId]);if(!scenario.rowCount)throw Error('Scenariot finns inte');scenarioId=input.scenarioId}
+  else if(!input.id)scenarioId=(await client.query('SELECT id FROM iu_scenarios WHERE deleted_at IS NULL ORDER BY position,id LIMIT 1')).rows[0]?.id||null;
   const existing=await client.query('SELECT id FROM iu_moments WHERE simulator_group_id=$1 AND deleted_at IS NULL FOR UPDATE',[id]);
   const allowed=new Set(existing.rows.map(row=>row.id));
   if(input.children.some(child=>child.id&&!allowed.has(child.id)))throw Error('Delmomentet tillhör inte momentet');
-  if(input.id)await client.query('UPDATE iu_simulator_groups SET title=$2,description=$3,updated_at=$4,updated_by=$5 WHERE id=$1',[id,input.title,input.description,now,actor]);
-  else await client.query('INSERT INTO iu_simulator_groups(id,title,description,position,updated_at,updated_by) SELECT $1,$2,$3,COALESCE(MAX(position),0)+1,$4,$5 FROM iu_simulator_groups',[id,input.title,input.description,now,actor]);
+  if(input.id)await client.query('UPDATE iu_simulator_groups SET title=$2,description=$3,updated_at=$4,updated_by=$5,scenario_id=COALESCE($6,scenario_id) WHERE id=$1',[id,input.title,input.description,now,actor,scenarioId]);
+  else await client.query('INSERT INTO iu_simulator_groups(id,title,description,position,updated_at,updated_by,scenario_id) SELECT $1,$2,$3,COALESCE(MAX(position),0)+1,$4,$5,$6 FROM iu_simulator_groups',[id,input.title,input.description,now,actor,scenarioId]);
   const kept:string[]=[];
   for(const [index,child] of input.children.entries()){
    const childId=child.id||'iu-'+crypto.randomUUID();kept.push(childId);
