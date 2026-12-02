@@ -2,11 +2,11 @@ import {secureApi} from '../../../api-security';
 import {auditMutation} from '../../../activity-log';
 import { db } from '../../../database';
 import { currentUser,error } from '../../../auth';
-import { loadIUMoments,loadSimulatorGroups,loadOperationalCategories } from '../../../iu-data';
+import { loadIUMoments,loadSimulatorGroups,loadOperationalCategories,loadScenarios } from '../../../iu-data';
 import { buildIUTemplate } from '../../../iu-types';
 export const dynamic='force-dynamic';
 const permitted=(role:string)=>['Administratör','Instruktör'].includes(role);
-async function GETEndpoint(){try{const user=await currentUser();if(!user||!permitted(user.role))return error('Behörighet saknas',403);const moments=await loadIUMoments(),simulatorGroups=await loadSimulatorGroups(moments);const operationalCategories=await loadOperationalCategories();return Response.json({moments,simulatorGroups,operationalCategories,template:buildIUTemplate(moments,simulatorGroups,operationalCategories)})}catch{return error('Kunde inte läsa IU-moment',503)}}
+async function GETEndpoint(){try{const user=await currentUser();if(!user||!permitted(user.role))return error('Behörighet saknas',403);const moments=await loadIUMoments(),simulatorGroups=await loadSimulatorGroups(moments);const operationalCategories=await loadOperationalCategories(),scenarios=await loadScenarios();return Response.json({moments,simulatorGroups,operationalCategories,scenarios,template:buildIUTemplate(moments,simulatorGroups,operationalCategories,scenarios)})}catch{return error('Kunde inte läsa IU-moment',503)}}
 async function save(req:Request,editing:boolean){try{
  const user=await currentUser();if(!user||!permitted(user.role))return error('Behörighet saknas',403);
  const {id,kind,section,title,description,maxScore,operationalCategoryId}=await req.json();

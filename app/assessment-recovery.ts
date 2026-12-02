@@ -1,4 +1,5 @@
 import 'server-only';
+import {validFollowupKind} from './iu-types';
 import {db} from './database';
 import base from './items.json';
 type Row=Record<string,any>;
@@ -21,7 +22,7 @@ export async function captureAssessment(area:string,input:Row):Promise<Assessmen
   return assessments.length||comments.length?{version:1,type:'student',personId,assessments,comments}:null;
  }
  if(area==='Individuell uppföljning'||area==='Utkast'){
-  if(!['op','simulator'].includes(input.kind))return null;await lock(personId,input.kind);
+  if(!validFollowupKind(input.kind))return null;await lock(personId,input.kind);
   const draft=await db.prepare('SELECT * FROM personnel_followup_drafts WHERE personnel_id=? AND kind=? FOR UPDATE').bind(personId,input.kind).first<Row>();
   const row=typeof input.id==='string'?await db.prepare('SELECT * FROM personnel_followups WHERE id=? AND personnel_id=? AND kind=? FOR UPDATE').bind(input.id,personId,input.kind).first<Row>():null;
   return row||draft?.form?{version:1,type:'iu',personId,kind:input.kind,row,draft}:null;
@@ -62,7 +63,7 @@ export async function restoreAssessment(copy:AssessmentRecovery){
  }else if(copy.type==='iu'){
   await lock(copy.personId,copy.kind!);
   const current=await db.prepare('SELECT revision FROM personnel_followup_drafts WHERE personnel_id=? AND kind=? FOR UPDATE').bind(copy.personId,copy.kind).first<Row>();if(copy.restoreDraft&&Number(current?.revision||0)!==copy.expectedRevision)throw conflict();
-  const r=copy.row;if(r){if(await db.prepare('SELECT id FROM personnel_followups WHERE id=?').bind(r.id).first())throw conflict();await db.prepare('INSERT INTO personnel_followups(id,personnel_id,kind,followup_date,responsible,detail,summary,news,local_result,central_result,completed,outcome,answers,template_snapshot,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,?,?,?)').bind(r.id,copy.personId,copy.kind,r.followup_date,r.responsible,r.detail,r.summary,r.news,r.local_result,r.central_result,r.completed,r.outcome,JSON.stringify(r.answers),r.template_snapshot?JSON.stringify(r.template_snapshot):null,r.created_at,r.updated_at,r.updated_by).run()}
+  const r=copy.row;if(r){if(await db.prepare('SELECT id FROM personnel_followups WHERE id=?').bind(r.id).first())throw conflict();await db.prepare('INSERT INTO personnel_followups(id,personnel_id,kind,followup_date,responsible,detail,summary,news,local_result,central_result,completed,outcome,answers,template_snapshot,annual_snapshot,created_at,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,?::jsonb,?,?,?)').bind(r.id,copy.personId,copy.kind,r.followup_date,r.responsible,r.detail,r.summary,r.news,r.local_result,r.central_result,r.completed,r.outcome,JSON.stringify(r.answers),r.template_snapshot?JSON.stringify(r.template_snapshot):null,r.annual_snapshot?JSON.stringify(r.annual_snapshot):null,r.created_at,r.updated_at,r.updated_by).run()}
   if(copy.restoreDraft){const d=copy.draft;await db.prepare('UPDATE personnel_followup_drafts SET form=?::jsonb,draft_year=?,revision=?,updated_at=?,updated_by=? WHERE personnel_id=? AND kind=?').bind(d?.form?JSON.stringify(d.form):null,d?.draft_year||String(new Date().getFullYear()),Number(current?.revision||0)+1,d?.updated_at||Date.now(),d?.updated_by||r?.updated_by||'',copy.personId,copy.kind).run()}
  }else{
   const row=await db.prepare('SELECT deleted_at FROM personnel_student_archives WHERE id=? AND personnel_id=? FOR UPDATE').bind(copy.id,copy.personId).first<Row>();if(!row||Number(row.deleted_at)!==copy.expectedDeletedAt)throw conflict();await db.prepare('UPDATE personnel_student_archives SET deleted_at=NULL,deleted_by=NULL WHERE id=? AND personnel_id=?').bind(copy.id,copy.personId).run();

@@ -2,7 +2,8 @@ import {secureApi} from '../../../api-security';
 import {auditMutation} from '../../../activity-log';
 import {db,followupTransaction} from '../../../database';
 import {currentUser,error} from '../../../auth';
-import {loadIUTemplate} from '../../../iu-data';
+import {followupTemplate} from '../../../iu-followup-server';
+import {validFollowupKind} from '../../../iu-types';
 import {validAnswers} from '../../../followup-validation';
 import {stockholmYear} from '../../../followup-status';
 import type {IUTemplate} from '../../../iu-types';
@@ -17,7 +18,7 @@ async function GETEndpoint(req:Request){try{
 async function mutate(req:Request,discard:boolean){try{
  const u=await currentUser();if(!u||!permitted(u.role))return error('Behörighet saknas',403);
  const value=await req.json(),{personId,kind,revision}=value;
- if(typeof personId!=='string'||!personId||!['op','simulator'].includes(kind)||!Number.isSafeInteger(revision)||revision<0)return error('Ogiltigt utkast',400);
+ if(typeof personId!=='string'||!personId||!validFollowupKind(kind)||!Number.isSafeInteger(revision)||revision<0)return error('Ogiltigt utkast',400);
  return await followupTransaction(personId,kind,async connection=>{
  if(!await connection.prepare('SELECT id FROM personnel WHERE id=? AND moved_at IS NULL').bind(personId).first())return error('Personal finns inte',404);
  const previous=await connection.prepare('SELECT revision,form FROM personnel_followup_drafts WHERE personnel_id=? AND kind=?').bind(personId,kind).first<{revision:number,form:{templateSnapshot?:IUTemplate}|null}>();
@@ -29,7 +30,8 @@ async function mutate(req:Request,discard:boolean){try{
  if(f.id!==undefined&&(typeof f.id!=='string'||!f.id))return error('Ogiltigt protokoll',400);
  const saved=f.id?await connection.prepare('SELECT template_snapshot AS templateSnapshot FROM personnel_followups WHERE id=? AND personnel_id=? AND kind=?').bind(f.id,personId,kind).first<{templateSnapshot:IUTemplate|null}>():null;
  if(f.id&&!saved)return error('Protokollet finns inte',404);
- const templateSnapshot=saved?.templateSnapshot||previous?.form?.templateSnapshot||await loadIUTemplate(connection);
+ const templateSnapshot=saved?.templateSnapshot||previous?.form?.templateSnapshot||await followupTemplate(connection,kind);
+ if(!templateSnapshot)return error('Scenariot finns inte längre.',404);
  if(!validAnswers(kind,f.answers,templateSnapshot))return error('Ogiltiga bedömningar',400);
  form={personId,kind,id:f.id,followupDate:f.followupDate,responsible:f.responsible,detail:f.detail,summary:f.summary,news:f.news,localResult:f.localResult,centralResult:f.centralResult,outcome:f.outcome,completed:f.outcome==='approved',answers:f.answers,templateSnapshot};
  }

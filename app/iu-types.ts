@@ -1,18 +1,19 @@
 export type IUKind='op'|'simulator';
 export type IUMoment={hidden?:boolean,id:string,kind:IUKind,section:string,title:string,description:string,maxScore:number|null,position:number,simulatorGroupId?:string|null,operationalCategoryId?:string|null};
-export type IUSimulatorGroup={hidden?:boolean,id:string,title:string,description:string,position:number,children:IUMoment[]};
+export type IUSimulatorGroup={hidden?:boolean,id:string,title:string,description:string,position:number,scenarioId?:string|null,children:IUMoment[]};
+export type IUScenario={id:string,title:string,description:string,passingScore:number,position:number};
 export type IUOperationalCategory={id:string,title:string,position:number};
 export type IUArea={id:string,title:string,description:string,categoryId?:string|null};
 export type IUSimRow=IUArea&{max:number};
-export type IUTemplate={hiddenMomentIds?:string[],hiddenSimulatorGroupIds?:string[],op:IUArea[],chef:IUArea[],simulator:{id?:string,title:string,description?:string,rows:IUSimRow[]}[],passingScore:number,operationalCategories?:IUOperationalCategory[]};
-export function buildIUTemplate(moments:IUMoment[],groups?:IUSimulatorGroup[],categories?:IUOperationalCategory[]):IUTemplate {
- const result:IUTemplate={op:[],chef:[],simulator:[],passingScore:40,operationalCategories:categories||[],hiddenMomentIds:moments.filter(m=>m.hidden).map(m=>m.id),hiddenSimulatorGroupIds:groups?.filter(g=>g.hidden).map(g=>g.id)||[]};
+export type IUTemplate={hiddenMomentIds?:string[],hiddenSimulatorGroupIds?:string[],op:IUArea[],chef:IUArea[],simulator:{id?:string,title:string,description?:string,scenarioId?:string|null,rows:IUSimRow[]}[],passingScore:number,operationalCategories?:IUOperationalCategory[],scenarios?:IUScenario[],scenario?:{id:string,title:string}};
+export function buildIUTemplate(moments:IUMoment[],groups?:IUSimulatorGroup[],categories?:IUOperationalCategory[],scenarios?:IUScenario[]):IUTemplate {
+ const result:IUTemplate={op:[],chef:[],simulator:[],passingScore:40,operationalCategories:categories||[],hiddenMomentIds:moments.filter(m=>m.hidden).map(m=>m.id),hiddenSimulatorGroupIds:groups?.filter(g=>g.hidden).map(g=>g.id)||[],...(scenarios?{scenarios}:{})};
  for(const moment of moments.filter(m=>!m.hidden)){
   const row={id:moment.id,title:moment.title,description:moment.description};
   if(moment.kind==='op')result[categories?'op':moment.section==='chef'?'chef':'op'].push({...row,categoryId:moment.operationalCategoryId||null});
   else if(!groups){let section=result.simulator.find(s=>s.title===moment.section);if(!section){section={title:moment.section,rows:[]};result.simulator.push(section)}section.rows.push({...row,max:moment.maxScore??0})}
  }
- if(groups)result.simulator=groups.filter(group=>!group.hidden&&group.children.length).map(group=>({id:group.id,title:group.title,description:group.description,rows:group.children.map(child=>({id:child.id,title:child.title,description:child.description,max:child.maxScore??0}))}));
+ if(groups)result.simulator=groups.filter(group=>!group.hidden&&group.children.length).map(group=>({id:group.id,title:group.title,description:group.description,scenarioId:group.scenarioId??null,rows:group.children.map(child=>({id:child.id,title:child.title,description:child.description,max:child.maxScore??0}))}));
  return result;
 }
 
@@ -30,4 +31,36 @@ export function operationalGroups(template:IUTemplate){
 export function visibleIUTemplate(snapshot:IUTemplate,current:IUTemplate):IUTemplate{
  const hidden=new Set(current.hiddenMomentIds||[]),groups=new Set(current.hiddenSimulatorGroupIds||[]);
  return {...snapshot,op:snapshot.op.filter(m=>!hidden.has(m.id)),chef:snapshot.chef.filter(m=>!hidden.has(m.id)),simulator:snapshot.simulator.filter(g=>!g.id||!groups.has(g.id)).map(g=>({...g,rows:g.rows.filter(m=>!hidden.has(m.id))})).filter(g=>g.rows.length)};
+}
+
+/* Individuell uppföljning från 2027: ett simulatorprotokoll per scenario (kind 'scenario:<id>')
+   och en gemensam årlig del med områden till chef, nyheter och prov. */
+export const IU_SCENARIO_YEAR='2027';
+export const CHEF_CATEGORY_ID='op-category-chef';
+export function scenarioModelActive(year:string){return year>=IU_SCENARIO_YEAR||process.env.NEXT_PUBLIC_IU_2027_PREVIEW==='1'}
+export const scenarioKind=(id:string)=>'scenario:'+id;
+export const scenarioIdOf=(kind:string)=>kind.startsWith('scenario:')?kind.slice(9):null;
+export const isScenarioKind=(kind:string)=>/^scenario:[A-Za-z0-9_-]{1,80}$/.test(kind);
+export const validFollowupKind=(kind:unknown):kind is string=>kind==='op'||kind==='simulator'||typeof kind==='string'&&isScenarioKind(kind);
+/** The template frozen into one scenario protocol: only that scenario's moments and its own pass mark. */
+export function scenarioTemplate(template:IUTemplate,scenario:IUScenario):IUTemplate{
+ return {...template,op:[],chef:[],simulator:template.simulator.filter(s=>s.scenarioId===scenario.id),passingScore:scenario.passingScore,scenarios:undefined,scenario:{id:scenario.id,title:scenario.title}};
+}
+/** Områden till chef: the operational areas in the chef category (or the legacy chef section). */
+export function chefAreas(template:IUTemplate):IUArea[]{
+ if(!template.operationalCategories)return template.chef;
+ return [...template.op,...template.chef].filter(area=>area.categoryId===CHEF_CATEGORY_ID);
+}
+export const examKeys=['systemH','systemM','local'] as const;
+export type ExamKey=typeof examKeys[number];
+export const examLabels:Record<ExamKey,string>={systemH:'System H',systemM:'System M',local:'Lokalt'};
+export type ExamAttempt={id:string,date:string,result:string,outcome:''|'approved'|'failed'};
+export type AnnualData={chef:Record<string,{level?:string,comment?:string}>,news:string,exams:Record<ExamKey,ExamAttempt[]>};
+export type AnnualSnapshot={year:string,data:AnnualData,chefAreas:IUArea[]};
+export const emptyAnnual=():AnnualData=>({chef:{},news:'',exams:{systemH:[],systemM:[],local:[]}});
+export function normalizeAnnual(value:any):AnnualData{const base=emptyAnnual();if(!value||typeof value!=='object')return base;return {chef:value.chef&&typeof value.chef==='object'&&!Array.isArray(value.chef)?value.chef:{},news:typeof value.news==='string'?value.news:'',exams:Object.fromEntries(examKeys.map(k=>[k,Array.isArray(value.exams?.[k])?value.exams[k]:[]])) as AnnualData['exams']}}
+/** Before 2027 the single simulator form keeps showing only the original (first) scenario's moments. */
+export function legacyTemplate(template:IUTemplate):IUTemplate{
+ const first=template.scenarios?.[0]?.id;if(!first)return template;
+ return {...template,simulator:template.simulator.filter(s=>!s.scenarioId||s.scenarioId===first)};
 }

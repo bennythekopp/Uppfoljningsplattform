@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import {kpLevels,kpOutcomeLabel,kpOutcomeClass,type KPSaved} from '../../app/kp-types';
 import {examMomentGroups,examOutcomeLabel,type ExamSaved} from '../../app/exam-types';
 import {examResultFields,normalizeExamResults} from '../../app/exam-results-values';
-import {operationalGroups,type IUTemplate} from '../../app/iu-types';
+import {operationalGroups,examKeys,examLabels,normalizeAnnual,type AnnualSnapshot,type IUTemplate} from '../../app/iu-types';
 import {formatPercentage} from '../../app/followup-values';
 import {supervisorPeriods,type SupervisorEvent} from '../../app/supervisor-types';
 
@@ -46,7 +46,7 @@ export function reportFileBase(name:string,kind:string,date?:string|number){
  const safe=(value:string)=>value.trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/\s+/g,' ');
  return `${safe(name)||'Namnlös'}_${safe(kind)}_${stamp}`;
 }
-export function reportFileType(input:ReportInput){return input.kind==='Operativ'?'Praktisk kontroll':input.kind}
+export function reportFileType(input:ReportInput){if(input.kind==='Operativ')return 'Praktisk kontroll';if(input.kind==='Simulator'){const t=input.protocol?.templateSnapshot||input.protocol?.template_snapshot;if(t?.scenario?.title)return String(t.scenario.title)}return input.kind}
 export function reportDate(input:ReportInput):string|number|undefined{
  const p=input.protocol||{};
  if(input.kind==='KP1'||input.kind==='KP2')return p.date||input.archived?.eventAt;
@@ -96,8 +96,17 @@ function followupReport(input:ReportInput):Report{
   const rows=template.simulator.flatMap(s=>s.rows||[]),total=rows.reduce((sum,row)=>sum+(Number(row.max)||0),0),score=rows.reduce((sum,row)=>sum+(Number(r.answers[row.id]?.score)||0),0);
   blocks.push({type:'detail',label:'Poäng',text:`${score} / ${total} · Godkäntgräns: ${template.passingScore??40} · Bedömda delmoment: ${rows.filter(row=>r.answers[row.id]?.score!=null).length} / ${rows.length}`});
   for(const section of template.simulator){blocks.push({type:'heading',text:section.title,size:15});for(const row of section.rows||[]){const a=r.answers[row.id];blocks.push({type:'moment',compact:true,title:row.title,badge:{text:(a?.score==null?'Ej bedömd':String(a.score))+' / '+(row.max??0),tone:''},comment:a?.comment||undefined})}}
+  const annual=(raw.annualSnapshot??raw.annual_snapshot) as AnnualSnapshot|null|undefined;
+  if(annual){const data=normalizeAnnual(annual.data);
+   blocks.push({type:'heading',text:'Områden till chef',size:15});
+   if(!annual.chefAreas?.length)blocks.push({type:'empty',text:'Inga områden till chef.'});
+   for(const area of annual.chefAreas||[]){const a=data.chef[area.id];blocks.push({type:'moment',compact:true,title:area.title,badge:{text:iuLabels[a?.level||'']||'Ej bedömd',tone:swedishTone(a?.level||'')},comment:a?.comment||undefined})}
+   blocks.push({type:'heading',text:'Nyheter och provresultat',size:15});
+   if(data.news)blocks.push({type:'detail',label:'Nyheter och uppdateringar',text:data.news});
+   for(const k of examKeys){const tries=data.exams[k].filter(a=>a.date||a.result||a.outcome);blocks.push({type:'detail',label:examLabels[k],text:tries.map((a,i)=>[i===0?'Prov':i===1?'Omprov':'Omprov '+i,a.date,a.result?formatPercentage(a.result):'',a.outcome==='approved'?'Godkänd':a.outcome==='failed'?'Underkänd':''].filter(Boolean).join(' ')).join(' · ')||'Ej angivet'})}
+  }
  }
- return {kicker:'TC BODEN · INDIVIDUELL UPPFÖLJNING',name:input.name,subtitle:(operational?'Praktisk kontroll':'Simulator')+' · '+r.followupDate,summary:[{text:'Ansvarig: '+r.responsible},{text:outcomeLabel(r.outcome),badge:true,tone:outcomeTone(r.outcome)}],blocks,footer:'TC Boden · Utskriven '+stockholmDate(input.printedAt??Date.now())};
+ return {kicker:'TC BODEN · INDIVIDUELL UPPFÖLJNING',name:input.name,subtitle:(operational?'Praktisk kontroll':'Simulator'+((t as any).scenario?.title?' · '+(t as any).scenario.title:''))+' · '+r.followupDate,summary:[{text:'Ansvarig: '+r.responsible},{text:outcomeLabel(r.outcome),badge:true,tone:outcomeTone(r.outcome)}],blocks,footer:'TC Boden · Utskriven '+stockholmDate(input.printedAt??Date.now())};
 }
 function studentReport(input:ReportInput):Report{
  const p=input.protocol||{},items:any[]=p.items||[],comments:any[]=p.comments||[],archived=input.archived,blocks:Block[]=[];

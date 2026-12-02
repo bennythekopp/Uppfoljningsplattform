@@ -12,7 +12,7 @@ export function validAnswers(kind:string,answers:unknown,template:IUTemplate):an
   const v=value as Answer;
   if(typeof v.comment!=='undefined'&&(typeof v.comment!=='string'||v.comment.length>3000))return false;
   if(kind==='op'&&typeof v.level!=='undefined'&&!['','Röd','Gul','Grön'].includes(v.level))return false;
-  if(kind==='simulator'&&typeof v.score!=='undefined'&&v.score!==null&&(!Number.isInteger(v.score)||v.score<0||v.score>(simMax.get(id)??0)))return false;
+  if(kind!=='op'&&typeof v.score!=='undefined'&&v.score!==null&&(!Number.isInteger(v.score)||v.score<0||v.score>(simMax.get(id)??0)))return false;
  }
  return true;
 }

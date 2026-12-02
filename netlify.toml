@@ -12,3 +12,8 @@
   for = "/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+# Testversioner (Deploy Preview) visar den nya personaluppföljningen för 2027 redan nu.
+# Den riktiga sajten byter automatiskt 1 januari 2027.
+[context.deploy-preview.environment]
+  NEXT_PUBLIC_IU_2027_PREVIEW = "1"
