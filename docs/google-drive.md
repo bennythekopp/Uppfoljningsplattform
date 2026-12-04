@@ -2,8 +2,8 @@
 
 Denna version ersätter OneDrive som mål för nya säkerhetskopior. Gamla kopior flyttas eller raderas inte. Filval, intervall och tidigare exporthistorik bevaras. Automatiska körningar är avstängda tills du anslutit Google och godkänt åtkomsten.
 
-## 1. Uppdatera sidan och databasen
-Ladda upp paketets projektfiler till ditt befintliga GitHub-repository. Kör `netlify/database/migrations/0038_google_drive.sql` efter 0037 i samma databas som sidan använder. Om tidigare migrationer saknas måste de först köras i nummerordning. De gamla Microsoft-tabellerna lämnas kvar, men används inte längre.
+## 1. Databasen
+Databastabellerna för säkerhetskopieringen skapas av migreringarna, som körs automatiskt vid driftsättning (se [README](../README.md#databas-och-migreringar)). Administratörsverktyg › Allmänt › Databas visar att inga migreringar väntar.
 
 ## 2. Skapa Google-anslutningen
 1. Gå till https://console.cloud.google.com/ och skapa ett projekt, exempelvis TC Boden Backup.
