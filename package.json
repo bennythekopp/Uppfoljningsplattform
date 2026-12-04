@@ -21,7 +21,9 @@
     "test:v21": "node scripts/test-v21-clients.cjs && node scripts/test-v21-permissions.cjs",
     "test:iu": "node scripts/test-iu-scenarios.cjs",
     "test": "node scripts/run-tests.cjs",
-    "prebuild": "node scripts/list-migrations.cjs"
+    "prebuild": "node scripts/list-migrations.cjs",
+    "format": "prettier --write app lib scripts netlify/functions *.ts *.mjs .github",
+    "format:check": "prettier --check app lib scripts netlify/functions *.ts *.mjs .github"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.7",
@@ -58,6 +60,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/web-push": "3.6.4",
+    "prettier": "3.6.2",
     "tailwindcss": "4.2.1",
     "typescript": "^5.9.3"
   }
