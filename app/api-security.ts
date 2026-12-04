@@ -40,6 +40,7 @@ const policies:Record<string,Record<string,readonly Role[]|'public'>>={
  '/api/admin/people-visibility':{GET:['Administratör'],POST:['Administratör']},
  '/api/admin/planning-notifications':{GET:['Administratör'],POST:['Administratör']},
  '/api/admin/notifications':{GET:['Administratör'],POST:['Administratör']},
+ '/api/admin/database':{GET:['Administratör']},
  '/api/notes':{GET:instructors,PUT:instructors},
  '/api/admin/role-preview':{POST:['Administratör']},
  '/api/users/block':{POST:['Administratör']},

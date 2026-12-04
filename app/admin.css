@@ -7,3 +7,19 @@
 /* Backup actions share the standard secondary-button styling. */
 .backup-connect{align-items:center;margin-top:6px}.backup-connect .backup-open-folder{margin-left:auto;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px}.backup-connect .secondary{font:inherit;font-weight:700;line-height:1.4}
 @media(max-width:600px){.backup-connect .backup-open-folder{margin-left:auto}.backup-connect{row-gap:10px}.backup-connect .secondary{max-width:100%;white-space:normal;text-align:center}}
+
+/* Databasstatus och testversionsbanner */
+.admindatabase h2{display:flex;align-items:center;gap:8px}
+.admindatabasestate{font-weight:700;padding:10px 12px;border-radius:9px;border:1px solid}
+.admindatabasestate.ok{background:#e5f4eb;border-color:#95caa9;color:#17673b}
+.admindatabasestate.warn{background:#fff4d6;border-color:#d8b45c;color:#6b4d00}
+.admindatabasepending{margin:8px 0;padding-left:20px;font-size:13px}
+.admindatabasehelp{font-size:14px;color:var(--ui-muted,#555)}
+.admindatabasefacts{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:12px 0 0;font-size:14px}
+.admindatabasefacts dt{font-weight:700}
+.admindatabasefacts dd{margin:0}
+.testversionbanner{position:relative;z-index:31;padding:8px 16px;text-align:center;font-size:14px;font-weight:700}
+.testversionbanner.separate{background:#e8f0fb;color:#1d4c86;border-bottom:1px solid #b9cde9}
+.testversionbanner.shared{background:#fff4d6;color:#6b4d00;border-bottom:1px solid #d8b45c}
+@media screen{html[data-theme=dark] .admindatabasestate.ok{background:#203e2c;border-color:#467557;color:#a9e5bc}html[data-theme=dark] .admindatabasestate.warn,html[data-theme=dark] .testversionbanner.shared{background:#3d3420;border-color:#8a7238;color:#f3d98b}html[data-theme=dark] .testversionbanner.separate{background:#1f2c3d;border-color:#3f5c80;color:#b9d3f3}}
+@media print{.testversionbanner{display:none!important}}
