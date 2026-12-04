@@ -91,6 +91,8 @@ export async function gridExcel(input:Grid|Grid[],dark:boolean){
   const cells=grid.cells(day),lines=cells.map((c,j)=>wrap(c.text,line=>line.length<=Math.max(2,Math.floor((widths[j]-12)/7))));
   const max=Math.max(...lines.map(l=>l.length));
   const newWeek=i===0||isoWeek(day)!==isoWeek(addDays(day,-1));
+  // Excel wraps the text itself: keep the original value and only size the row. Very long cells continue on extra rows.
+  if(max<=24){cells.forEach((cell,j)=>paint(row,j+1,cell,false,newWeek));sheet.getRow(row++).height=Math.max(25,max*15+8);return}
   for(let part=0;part<max;part+=24){
    cells.forEach((cell,j)=>paint(row,j+1,{...cell,text:j===0&&part?cell.text:lines[j].slice(part,part+24).join('\n')},false,part===0&&newWeek));
    sheet.getRow(row++).height=Math.max(25,Math.min(max-part,24)*15+8);

@@ -39,12 +39,12 @@ const planning=require(root+'/app/api/planning/route.ts');
 res=await planning.GET(new Request(process.env.APP_ORIGIN+'/api/planning?year=2026'));assert.equal(res.status,200);
 const savedTour=require(root+'/app/grundschema-types.ts').tourValue({code:'8-16.30',color:'#ffff00',passes:[{start:'08:00',end:'16:30',type:'Arbete'}],meal:false});
 for(const [field,value] of [['tour',savedTour],['task','Simulatorutbildning med grupp 2']])await engine.query('INSERT INTO planning_cells(day,column_id,field,value,updated_at,updated_by) VALUES($1,$2,$3,$4,$5,$6)', ['2026-11-03','person:instructor@test',field,value,Date.now(),'qa']);
-fs.mkdirSync(root+'/../../v15-qa',{recursive:true});
+fs.mkdirSync(require('os').tmpdir()+'/v15-qa',{recursive:true});
 
 for(const format of ['pdf','xlsx','apple','android']){
- res=await api.GET(new Request(process.env.APP_ORIGIN+'/api/planning/export?from=2026-11-02&to=2026-11-08&scope=all&format='+format));assert.equal(res.status,200,await res.clone().text());const bytes=Buffer.from(await res.arrayBuffer());fs.writeFileSync(root+'/../../v15-qa/export.'+format,bytes);
+ res=await api.GET(new Request(process.env.APP_ORIGIN+'/api/planning/export?from=2026-11-02&to=2026-11-08&scope=all&format='+format));assert.equal(res.status,200,await res.clone().text());const bytes=Buffer.from(await res.arrayBuffer());fs.writeFileSync(require('os').tmpdir()+'/v15-qa/export.'+format,bytes);
  if(format==='pdf')assert.equal(bytes.subarray(0,4).toString(),'%PDF');
- if(format==='xlsx'){const ExcelJS=require('exceljs'),b=new ExcelJS.Workbook();await b.xlsx.load(bytes);assert.equal(b.worksheets[0].getRow(1).getCell(1).value,'Datum');let yellow=false;b.worksheets[0].eachRow(r=>{if(r.getCell(3).value==='8-16.30'){yellow=r.getCell(3).fill.fgColor.argb==='FFffff00'}});assert.ok(yellow)}
+ if(format==='xlsx'){const ExcelJS=require('exceljs'),b=new ExcelJS.Workbook();await b.xlsx.load(bytes);assert.equal(b.worksheets[0].getRow(1).getCell(1).value,'Datum');let yellow=false;b.worksheets[0].eachRow(r=>r.eachCell(c=>{if(c.value==='8-16.30')yellow=c.fill.fgColor.argb==='FFffff00'}));assert.ok(yellow,'tour cell keeps its value and colour');let task=false;b.worksheets[0].eachRow(r=>r.eachCell(c=>{if(c.value==='Simulatorutbildning med grupp 2')task=true}));assert.ok(task,'no line breaks inserted into Excel values')}
  if(['apple','android'].includes(format))assert.ok(bytes.toString().includes('BEGIN:VCALENDAR'));
 }
 res=await api.GET(new Request(process.env.APP_ORIGIN+'/api/planning/export?from=2026-01-01&to=2028-01-01&scope=all&format=pdf'));assert.equal(res.status,400);

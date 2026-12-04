@@ -4,7 +4,7 @@ let actor={email:'admin@test.se',name:'Admin',role:'Administratör'},calls=[],qu
 const original=Module._load,db={prepare(sql){queries.push(sql);const stmt={bind(){return stmt},async run(){return {meta:{changes:1}}},async first(){return null},async all(){return {results:[]}}};return stmt}};
 Module._load=function(id,parent,...args){
  if(id==='server-only')return {};
- if(/(?:^|\/)auth$/.test(id))return {currentUser:async()=>actor,currentAccount:async()=>actor,sha256:async s=>crypto.createHash('sha256').update(s).digest('hex'),error:(message,status=400)=>Response.json({error:message},{status})};
+ if(/(?:^|\/)auth$/.test(id))return {withRequestAuth:work=>work(),currentUser:async()=>actor,currentAccount:async()=>actor,sha256:async s=>crypto.createHash('sha256').update(s).digest('hex'),error:(message,status=400)=>Response.json({error:message},{status})};
  if(/(?:^|\/)database$/.test(id))return {db};
  if(/(?:^|\/)module-access$/.test(id))return {requireModule:async()=>{}};
  if(/(?:^|\/)login-security$/.test(id))return {loginIP:()=>''};

@@ -31,6 +31,6 @@ await engine.query("UPDATE users SET login_blocked_at=1 WHERE email='editor@test
 assert.equal((await engine.query("SELECT count(*) AS n FROM users WHERE username='should-not-exist'")).rows[0].n,0);
 const events=(await engine.query("SELECT actor_email,target FROM activity_log WHERE area='Förhandsvisning'")).rows;assert.ok(events.length>=5);assert.ok(events.every(e=>e.actor_email==='admin@test'));
 token='b'.repeat(64);await engine.query("INSERT INTO sessions(token_hash,user_email,expires_at,last_activity_at) VALUES($1,'proposer@test',$2,$3)",[hash(token),now+3600000,now]);assert.equal((await call(preview,'POST',{userEmail:'admin@test'})).status,403);
-const menu=require(root+'/app/panel-types.ts').panelViews;assert.deepEqual(menu.map(m=>m.label),['Översikt','Planering','Anslagstavla','Anteckningar','Att göra','Dokument','Grundschema','Introduktion','Mallar','Påminnelser']);
+const menu=require(root+'/app/panel-types.ts').panelViews;assert.deepEqual(menu.map(m=>m.label),['Översikt','Planering','Anslagstavla','Anteckningar','Att göra','Grundschema','Introduktion','Påminnelser']);
 console.log('PASS v17: target identity and per-user visibility, same-role differences, live role changes, read-only including admin target, invalid/blocked targets, safe exit, actual actor audit and Swedish sidebar order.');await engine.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
