@@ -25,3 +25,6 @@ html[data-theme=dark] .document-media-picker{background:#24282b;color:#f1f2f3;bo
 
 .document-file-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;height:32px!important;min-width:32px!important;padding:6px!important;margin:0!important;border:0!important;border-radius:7px;background:var(--ui-raised,#eee);color:inherit;cursor:pointer}
 .style-picker{position:relative}.style-menu{position:absolute;top:100%;left:0;z-index:50;display:flex;flex-direction:column;min-width:230px;max-height:60vh;overflow:auto;background:var(--ui-surface,#fff);color:var(--ui-text,#222);border:1px solid #777;border-radius:8px;box-shadow:0 8px 25px #0004}.style-menu button{display:block!important;text-align:left!important;width:100%;height:auto!important;padding:12px!important;border:0!important;border-bottom:1px solid #8884!important;background:transparent!important;color:inherit!important}.style-menu button:hover,.style-menu button:focus{background:#8883!important}.style-menu small{display:inline-block;width:22px}.guide-reader{width:min(1200px,95vw)!important}.guide-reader iframe{width:100%;height:75vh;border:0;background:#fff}
+
+/* Reminder texts keep their line breaks (e.g. IU 4-mån). */
+.panel-task>div>p{white-space:pre-wrap;overflow-wrap:anywhere}

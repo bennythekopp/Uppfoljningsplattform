@@ -52,5 +52,21 @@ const call=async(mod,method,url,body)=>{const r=await mod[method](new Request(pr
  const combined=await reportPdf(job.payload);
  if(process.env.QA_EXPORT_DIR)fs.writeFileSync(path.join(process.env.QA_EXPORT_DIR,'combined.pdf'),combined);
  if(process.env.QA_EXPORT_DIR){fs.mkdirSync(process.env.QA_EXPORT_DIR,{recursive:true});fs.writeFileSync(path.join(process.env.QA_EXPORT_DIR,'scenario.pdf'),pdf)}
- console.log('PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF.');await engine.close();
+ // Moving a student with an approved examination to Personal creates the IU 4-mån reminder.
+ await engine.query("INSERT INTO students(id,name,created_at,created_by) VALUES('elev','Test Elev',0,'qa'),('utan','Utan Examen',0,'qa')");
+ const examAPI=require(root+'/app/api/exam/assessments/route.ts'),move=require(root+'/app/api/people/move/route.ts');
+ const exam={outcome:'approved',comment:'',answers:{},session:{date:'2026-01-31',route:'Boden',scenarioId:'',assessor:'Anna Svensson',coAssessor:''},logs:[{id:'l1',date:'2025-12-10',part:'op',route:'Luleå',scenarioId:'',scenarioTitle:'',assessor:'Anna Svensson',coAssessor:''},{id:'l2',date:'2026-01-31',part:'op',route:'Boden',scenarioId:'',scenarioTitle:'',assessor:'Anna Svensson',coAssessor:''}]};
+ {const saved=await call(examAPI,'POST','/api/exam/assessments',{studentId:'elev',revision:0,data:exam});assert.equal(saved.status,200,JSON.stringify(saved.body))}
+ assert.equal((await engine.query("SELECT count(*) AS n FROM panel_items WHERE id='exam-iu-elev'")).rows[0].n,0,'no reminder when the examination is saved');
+ assert.equal((await call(move,'POST','/api/people/move',{id:'elev',source:'students'})).status,200);
+ let reminder=(await engine.query("SELECT * FROM panel_items WHERE id='exam-iu-elev'")).rows[0];
+ assert.equal(reminder.kind,'reminder');assert.equal(reminder.owner_email,null);assert.equal(reminder.data.title,'IU 4-mån - Test Elev');assert.equal(reminder.data.due,'2026-04-30T23:59','3 months after the last examination day, clamped to the month end, at 23.59');
+ assert.equal(reminder.data.body,'Planera in\nBeställ samtal\nSkicka inbjudan\n\nGenomförs senast: 2026-05-31');
+ // Moving back and forth keeps one reminder and its done state.
+ await engine.query("UPDATE panel_items SET data=data||'{\"done\":true}'::jsonb WHERE id='exam-iu-elev'");
+ assert.equal((await call(move,'POST','/api/people/move',{id:'elev',source:'personnel'})).status,200);assert.equal((await call(move,'POST','/api/people/move',{id:'elev',source:'students'})).status,200);
+ reminder=(await engine.query("SELECT * FROM panel_items WHERE id LIKE 'exam-iu-%'")).rows;assert.equal(reminder.length,1);assert.equal(reminder[0].data.done,true);
+ assert.equal((await call(move,'POST','/api/people/move',{id:'utan',source:'students'})).status,200);assert.equal((await engine.query("SELECT count(*) AS n FROM panel_items WHERE id='exam-iu-utan'")).rows[0].n,0,'no reminder without an approved examination');
+ const dates=require(root+'/app/exam-reminder-date.ts');assert.equal(dates.addMonths('2026-11-30',3),'2027-02-28');assert.equal(dates.iuReminder('Ny Person',[{date:'2026-11-30'}]).due,'2027-02-28T23:59');
+ console.log('PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF, IU 4-mån reminder on move to Personal.');await engine.close();
 })().catch(e=>{console.error(e);process.exitCode=1});

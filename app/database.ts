@@ -1,4 +1,5 @@
 import 'server-only';
+import {iuReminder} from './exam-reminder-date';
 import pg from 'pg';
 import {AsyncLocalStorage} from 'node:async_hooks';
 const transactionContext=new AsyncLocalStorage<pg.PoolClient>();
@@ -64,6 +65,12 @@ export async function movePerson(id:string,source:'students'|'personnel',actor:s
     else await client.query(`INSERT INTO ${destination}(id,name,created_at,created_by,moved_at) VALUES($1,$2,$3,$4,NULL)`,[id,name,Date.now(),actor]);
     const eventAt=Date.now();
     if(source==='students')await archiveStudent(database(client),id,name,actor,eventAt);
+    if(source==='students'){
+      // IU 4-mån: reminder 3 months after the approved examination, done at the latest after 4 months.
+      const exam=await client.query('SELECT saved_data FROM student_examinations WHERE student_id=$1',[id]);const saved=exam.rows[0]?.saved_data;
+      if(saved?.outcome==='approved'&&Array.isArray(saved.logs)&&saved.logs.some((l:{date?:string})=>/^\d{4}-\d{2}-\d{2}$/.test(l?.date||''))){const r=iuReminder(name,saved.logs);
+        await client.query("INSERT INTO panel_items(id,kind,owner_email,data,created_at,updated_at,updated_by) VALUES($1,'reminder',NULL,$2::jsonb,$3,$3,$4) ON CONFLICT(id) DO UPDATE SET data=panel_items.data||jsonb_build_object('title',$5::text,'body',$6::text,'due',$7::text),revision=panel_items.revision+1,updated_at=$3,updated_by=$4",['exam-iu-'+id,JSON.stringify({...r,done:false,completedAt:null,assignee:'',priority:'normal'}),eventAt,actor,r.title,r.body,r.due]);}
+    }
     await client.query(`UPDATE ${source} SET moved_at=$2 WHERE id=$1`,[id,eventAt]);
     await client.query('COMMIT');return {id,name};
   }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
