@@ -10,3 +10,4 @@ app/private-guides
 public
 docs
 *.md
+next-env.d.ts
