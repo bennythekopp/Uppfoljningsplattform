@@ -1,48 +1,183 @@
 /* Native top-layer help dialog: center within viewport, not refresh ancestors. */
-@media screen{
- html body dialog.tc-modal.help-popup{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(1200px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
- .help-popup>header{position:sticky;top:-1px;z-index:2;background:var(--ui-surface,#fff);padding-block:6px}
- .help-popup>header>button{flex:none;min-width:44px;min-height:44px}
- .help-popup .help-image-scroll{max-width:100%;max-height:calc(100dvh - 200px)}
+@media screen {
+  html body dialog.tc-modal.help-popup {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(1200px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .help-popup > header {
+    position: sticky;
+    top: -1px;
+    z-index: 2;
+    background: var(--ui-surface, #fff);
+    padding-block: 6px;
+  }
+  .help-popup > header > button {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .help-popup .help-image-scroll {
+    max-width: 100%;
+    max-height: calc(100dvh - 200px);
+  }
 }
 /* Shared menu width leaves room for complete navigation labels. */
-@media screen and (min-width:901px){
- html body .app .workspace-sidebar{width:var(--workspace-sidebar-width,280px)!important;min-width:var(--workspace-sidebar-width,280px)!important;max-width:var(--workspace-sidebar-width,280px)!important;flex:0 0 var(--workspace-sidebar-width,280px)!important}
- .workspace-sidebar .sidebottom{display:grid;grid-template-columns:34px minmax(0,1fr);gap:7px 9px}
- .workspace-sidebar .who strong,.workspace-sidebar .who small{white-space:normal;overflow:visible;overflow-wrap:anywhere}
- .workspace-sidebar .sidebottom .user-settings-trigger{grid-column:2;grid-row:2;justify-self:end;margin-right:36px}
- .workspace-sidebar .sidebottom>button:last-child{grid-column:2;grid-row:2;justify-self:end}
+@media screen and (min-width: 901px) {
+  html body .app .workspace-sidebar {
+    width: var(--workspace-sidebar-width, 280px) !important;
+    min-width: var(--workspace-sidebar-width, 280px) !important;
+    max-width: var(--workspace-sidebar-width, 280px) !important;
+    flex: 0 0 var(--workspace-sidebar-width, 280px) !important;
+  }
+  .workspace-sidebar .sidebottom {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 7px 9px;
+  }
+  .workspace-sidebar .who strong,
+  .workspace-sidebar .who small {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .workspace-sidebar .sidebottom .user-settings-trigger {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    margin-right: 36px;
+  }
+  .workspace-sidebar .sidebottom > button:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
 }
-@media screen and (min-width:901px){.workspace-sidebar :is(.navitem,.panelsublink){white-space:nowrap;overflow-wrap:normal;word-break:normal}.workspace-sidebar .navitem>span{min-width:0;white-space:nowrap}.workspace-sidebar .navitem>svg{flex:none}}
+@media screen and (min-width: 901px) {
+  .workspace-sidebar :is(.navitem, .panelsublink) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .workspace-sidebar .navitem > span {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .workspace-sidebar .navitem > svg {
+    flex: none;
+  }
+}
 
-@media screen{.workspace-sidebar :is(.navitem,.panelsublink,.navitem>span){word-break:normal;overflow-wrap:normal}.workspace-sidebar :is(.navitem,.panelsublink){line-height:1.4}.workspace-sidebar .navlabel{overflow-wrap:normal;word-break:normal}}
+@media screen {
+  .workspace-sidebar :is(.navitem, .panelsublink, .navitem > span) {
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+  .workspace-sidebar :is(.navitem, .panelsublink) {
+    line-height: 1.4;
+  }
+  .workspace-sidebar .navlabel {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
 
 /* Only the context list between the separators scrolls. Main navigation and
    account controls remain outside the scrolling region, in both drawer modes. */
-@media screen{
- html body .workspace-sidebar .navigation-scroll{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden;padding-bottom:0}
- html body .workspace-sidebar .navigation-scroll>nav,
- html body .workspace-sidebar .navigation-scroll>.context-divider,
- html body .workspace-sidebar .navigation-scroll>.navlabel{flex:0 0 auto}
- html body .workspace-sidebar .navigation-scroll>.sidelist{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#666 transparent;padding-bottom:12px;margin-bottom:0}
- html body .workspace-sidebar>.brand,
- html body .workspace-sidebar>.sidebottom{flex:0 0 auto}
+@media screen {
+  html body .workspace-sidebar .navigation-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  html body .workspace-sidebar .navigation-scroll > nav,
+  html body .workspace-sidebar .navigation-scroll > .context-divider,
+  html body .workspace-sidebar .navigation-scroll > .navlabel {
+    flex: 0 0 auto;
+  }
+  html body .workspace-sidebar .navigation-scroll > .sidelist {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #666 transparent;
+    padding-bottom: 12px;
+    margin-bottom: 0;
+  }
+  html body .workspace-sidebar > .brand,
+  html body .workspace-sidebar > .sidebottom {
+    flex: 0 0 auto;
+  }
 }
 
 /* Keep the fixed account footer on one row on every page, including Planning. */
-@media screen{
- html body .app .workspace-sidebar>.sidebottom{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:7px!important}
- html body .app .workspace-sidebar>.sidebottom>.avatar{flex:0 0 34px}
- html body .app .workspace-sidebar>.sidebottom>.who{flex:1 1 auto;min-width:0}
- html body .app .workspace-sidebar>.sidebottom>.who :is(strong,small){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
- html body .app .workspace-sidebar>.sidebottom>button{flex:0 0 32px;min-width:32px;width:32px;margin:0!important;padding:4px;grid-column:auto!important;grid-row:auto!important}
- /* Match the sidebar: thin, unobtrusive scrollbar without arrow boxes. */
- html body :is(.planning-scroll,.workspace-sidebar .sidelist){scrollbar-width:thin;scrollbar-color:#666 transparent}
- html body :is(.planning-scroll,.workspace-sidebar .sidelist)::-webkit-scrollbar{width:6px;height:6px}
- html body :is(.planning-scroll,.workspace-sidebar .sidelist)::-webkit-scrollbar-track{background:transparent}
- html body :is(.planning-scroll,.workspace-sidebar .sidelist)::-webkit-scrollbar-thumb{background:#666;border-radius:8px}
- html body :is(.planning-scroll,.workspace-sidebar .sidelist)::-webkit-scrollbar-button{display:none;width:0;height:0}
- html body :is(.planning-scroll,.workspace-sidebar .sidelist)::-webkit-scrollbar-corner{background:transparent}
+@media screen {
+  html body .app .workspace-sidebar > .sidebottom {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 7px !important;
+  }
+  html body .app .workspace-sidebar > .sidebottom > .avatar {
+    flex: 0 0 34px;
+  }
+  html body .app .workspace-sidebar > .sidebottom > .who {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  html body .app .workspace-sidebar > .sidebottom > .who :is(strong, small) {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis;
+  }
+  html body .app .workspace-sidebar > .sidebottom > button {
+    flex: 0 0 32px;
+    min-width: 32px;
+    width: 32px;
+    margin: 0 !important;
+    padding: 4px;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  /* Match the sidebar: thin, unobtrusive scrollbar without arrow boxes. */
+  html body :is(.planning-scroll, .workspace-sidebar .sidelist) {
+    scrollbar-width: thin;
+    scrollbar-color: #666 transparent;
+  }
+  html body :is(.planning-scroll, .workspace-sidebar .sidelist)::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  html body :is(.planning-scroll, .workspace-sidebar .sidelist)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  html body :is(.planning-scroll, .workspace-sidebar .sidelist)::-webkit-scrollbar-thumb {
+    background: #666;
+    border-radius: 8px;
+  }
+  html body :is(.planning-scroll, .workspace-sidebar .sidelist)::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  html body :is(.planning-scroll, .workspace-sidebar .sidelist)::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
-@media screen{:root{--workspace-sidebar-width:280px}}
+@media screen {
+  :root {
+    --workspace-sidebar-width: 280px;
+  }
+}

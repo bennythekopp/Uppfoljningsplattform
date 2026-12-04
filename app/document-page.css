@@ -1,6 +1,55 @@
-.document-paper-area{overflow:auto;min-width:0}.document-paper:not(.note-paper){box-sizing:border-box;position:relative;width:var(--doc-width,210mm);min-height:var(--doc-height,297mm);padding:var(--doc-top,20mm) var(--doc-right,20mm) var(--doc-bottom,20mm) var(--doc-left,20mm);border:0;outline:1px solid #ddd;margin:1px auto;background:white}.document-paper:not(.note-paper) .document-prose{padding:0;min-height:calc(var(--doc-height) - var(--doc-top) - var(--doc-bottom));line-height:1.6;font-family:Arial,sans-serif;font-size:12pt}.document-paper:not(.note-paper) .document-prose h1,.document-paper:not(.note-paper) .document-prose h2,.document-paper:not(.note-paper) .document-prose h3{margin-top:0;margin-bottom:.6em}
-@media(max-width:1000px){.document-paper-area{max-width:100%}}
+.document-paper-area {
+  overflow: auto;
+  min-width: 0;
+}
+.document-paper:not(.note-paper) {
+  box-sizing: border-box;
+  position: relative;
+  width: var(--doc-width, 210mm);
+  min-height: var(--doc-height, 297mm);
+  padding: var(--doc-top, 20mm) var(--doc-right, 20mm) var(--doc-bottom, 20mm) var(--doc-left, 20mm);
+  border: 0;
+  outline: 1px solid #ddd;
+  margin: 1px auto;
+  background: white;
+}
+.document-paper:not(.note-paper) .document-prose {
+  padding: 0;
+  min-height: calc(var(--doc-height) - var(--doc-top) - var(--doc-bottom));
+  line-height: 1.6;
+  font-family: Arial, sans-serif;
+  font-size: 12pt;
+}
+.document-paper:not(.note-paper) .document-prose h1,
+.document-paper:not(.note-paper) .document-prose h2,
+.document-paper:not(.note-paper) .document-prose h3 {
+  margin-top: 0;
+  margin-bottom: 0.6em;
+}
+@media (max-width: 1000px) {
+  .document-paper-area {
+    max-width: 100%;
+  }
+}
 
 /* Paper sheets replace the former dashed margin guide. */
 
-.document-prose h4{font-size:14pt;font-weight:700}.document-prose [data-document-style=title]{font-size:32pt;font-weight:400}.document-prose [data-document-style=subtitle]{font-size:18pt;color:#777}.document-pagination-gap{border:0!important;padding:0!important;margin:0!important;background:transparent!important;cursor:default!important}
+.document-prose h4 {
+  font-size: 14pt;
+  font-weight: 700;
+}
+.document-prose [data-document-style='title'] {
+  font-size: 32pt;
+  font-weight: 400;
+}
+.document-prose [data-document-style='subtitle'] {
+  font-size: 18pt;
+  color: #777;
+}
+.document-pagination-gap {
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  cursor: default !important;
+}

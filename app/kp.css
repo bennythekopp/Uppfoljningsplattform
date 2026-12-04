@@ -1,10 +1,331 @@
-.studentassessmentbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.studentassessmentbar>.statline{margin-bottom:24px}.kpnav{display:flex;justify-content:flex-end;gap:10px;margin:-4px 0 24px}.kpnav button{display:flex;align-items:center;gap:9px;padding:11px 17px;min-height:44px;border:1px solid #ddd;border-radius:8px;background:white;color:#292929;font-weight:700}.kpnav button.active{outline:2px solid #292929;outline-offset:2px}.kpstatusdot{width:10px;height:10px;border-radius:50%;background:#a3a3a3;flex:none}.kpstatusdot.green{background:#309451}.kpstatusdot.red{background:#c3322a}.kpchecklist{display:flex;flex-direction:column;gap:11px;margin-bottom:22px}.kpchecklist label{display:flex;gap:11px;align-items:flex-start;font-weight:400;line-height:1.45}.kpchecklist input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;padding:0;accent-color:#23894d}.kpchecklist input:disabled{opacity:1;cursor:default}.kpgradeheading{border-top:1px solid #ddd;padding-top:16px;font-size:14px;margin:0 0 12px}.kpreadcomment{white-space:pre-wrap;border:1px solid #ddd;border-radius:8px;padding:12px;background:#f8f8f8;font-weight:400;line-height:1.5}.kpeditmodal{width:min(760px,96vw);max-height:90dvh;overflow-y:auto}.kpeditrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}.kpeditrow label{flex:1}.kpeditmodal textarea{display:block;width:100%;border:1px solid #d5d5d5;border-radius:8px;padding:10px;margin-top:8px;font:inherit;resize:vertical}.kpprint{display:none}.kpprintchecklist{list-style:none;padding:0;margin:3mm 0;font-size:9pt;line-height:1.5}.kpprintchecklist li{margin-bottom:1mm;white-space:pre-wrap}.studentkpstatusopen{grid-template-columns:43px minmax(110px,1fr) minmax(260px,auto) auto}
-@media(max-width:1100px){.studentkpstatusopen{grid-template-columns:43px minmax(0,1fr)}.studentkpstatusopen>.personnelstatuses,.studentkpstatusopen>span:last-child{grid-column:2}}
-@media(max-width:650px){.studentassessmentbar{flex-wrap:wrap;gap:0}.studentassessmentbar>.statline{flex-wrap:wrap;margin-bottom:14px}.kpnav{margin:0 0 20px 0;margin-left:auto}.kpassessment .personnellevels{flex-wrap:wrap}.kpassessment .personnellevel{flex:1 1 130px}.kpchecklist label{font-size:13px}.studentkpstatusopen{grid-template-columns:33px minmax(0,1fr)}.studentkpstatusopen .personnelstatuses{flex-wrap:wrap}}
-@media print{body:has(>.kpprint) .app{display:none!important}.kpprint{display:block!important}.kpprint .printmoment{padding:3mm}.kpprint .printhead{break-after:avoid}}
+.studentassessmentbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.studentassessmentbar > .statline {
+  margin-bottom: 24px;
+}
+.kpnav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: -4px 0 24px;
+}
+.kpnav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 17px;
+  min-height: 44px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+  color: #292929;
+  font-weight: 700;
+}
+.kpnav button.active {
+  outline: 2px solid #292929;
+  outline-offset: 2px;
+}
+.kpstatusdot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a3a3a3;
+  flex: none;
+}
+.kpstatusdot.green {
+  background: #309451;
+}
+.kpstatusdot.red {
+  background: #c3322a;
+}
+.kpchecklist {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 22px;
+}
+.kpchecklist label {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.kpchecklist input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: #23894d;
+}
+.kpchecklist input:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.kpgradeheading {
+  border-top: 1px solid #ddd;
+  padding-top: 16px;
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+.kpreadcomment {
+  white-space: pre-wrap;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px;
+  background: #f8f8f8;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.kpeditmodal {
+  width: min(760px, 96vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.kpeditrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.kpeditrow label {
+  flex: 1;
+}
+.kpeditmodal textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.kpprint {
+  display: none;
+}
+.kpprintchecklist {
+  list-style: none;
+  padding: 0;
+  margin: 3mm 0;
+  font-size: 9pt;
+  line-height: 1.5;
+}
+.kpprintchecklist li {
+  margin-bottom: 1mm;
+  white-space: pre-wrap;
+}
+.studentkpstatusopen {
+  grid-template-columns: 43px minmax(110px, 1fr) minmax(260px, auto) auto;
+}
+@media (max-width: 1100px) {
+  .studentkpstatusopen {
+    grid-template-columns: 43px minmax(0, 1fr);
+  }
+  .studentkpstatusopen > .personnelstatuses,
+  .studentkpstatusopen > span:last-child {
+    grid-column: 2;
+  }
+}
+@media (max-width: 650px) {
+  .studentassessmentbar {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .studentassessmentbar > .statline {
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .kpnav {
+    margin: 0 0 20px 0;
+    margin-left: auto;
+  }
+  .kpassessment .personnellevels {
+    flex-wrap: wrap;
+  }
+  .kpassessment .personnellevel {
+    flex: 1 1 130px;
+  }
+  .kpchecklist label {
+    font-size: 13px;
+  }
+  .studentkpstatusopen {
+    grid-template-columns: 33px minmax(0, 1fr);
+  }
+  .studentkpstatusopen .personnelstatuses {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  body:has(> .kpprint) .app {
+    display: none !important;
+  }
+  .kpprint {
+    display: block !important;
+  }
+  .kpprint .printmoment {
+    padding: 3mm;
+  }
+  .kpprint .printhead {
+    break-after: avoid;
+  }
+}
 
-.followuptoolbar{gap:10px;flex-wrap:wrap}.studenthistorymodal{width:min(100%,1100px);max-height:90dvh;overflow-y:auto}.studenthistoryfilters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.studenthistoryfilters button{border:1px solid #ddd;border-radius:8px;background:white;padding:9px 14px}.studenthistoryfilters button.active{border-color:#a90000;background:#fff0f0;color:#a90000}.studenthistoryrow{display:flex;gap:10px;align-items:center;border:1px solid #ddd;border-radius:8px;padding:8px;margin-bottom:10px}.studenthistoryrow>button:first-child{flex:1;text-align:left;background:white;border:0;padding:8px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}.archivepreview{margin-top:25px;border:1px solid #ccc;border-radius:8px;background:white;padding:20px}.archivepreview .printreport{display:block;color:#111;font:14px Arial;line-height:1.5}.archivepreview .printhead{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #a90000;margin-bottom:20px;padding-bottom:15px}.archivepreview .printsummary{display:flex;flex-direction:column;gap:6px}.archivepreview .printcategory h2{color:#a90000}.archivepreview .printmoment{border:1px solid #ddd;padding:15px;margin-bottom:12px;border-radius:8px}.archivepreview .printmomenthead{display:flex;justify-content:space-between;gap:12px}.archivepreview .printmomenthead h3{margin:0}.archivepreview .printcomment p{white-space:pre-wrap}.studentprintkpresults{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px}.studentprintkpresults p{display:flex;align-items:center;gap:8px;margin:0}.studentprintkpresults .followupoutcome{flex:none}
-@media print{body:has(>.archiveprint) .app{display:none!important}.archiveprint{display:block!important}.archiveprint .printcategory{break-before:page}.archiveprint .printcategory:first-of-type{break-before:auto}.studentprintkpresults{gap:8mm;margin-bottom:6mm}}
-@media(max-width:650px){.studenthistoryrow{flex-wrap:wrap}.archivepreview .printhead,.archivepreview .printmomenthead{flex-wrap:wrap}}
-.studenthistoryrow{flex-wrap:wrap}.studenthistoryrow>.secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:40px}.studenthistoryrow>.deleteicon{flex:none}
-@media(max-width:650px){.studenthistoryrow>button:first-child{flex-basis:100%}}
+.followuptoolbar {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.studenthistorymodal {
+  width: min(100%, 1100px);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.studenthistoryfilters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.studenthistoryfilters button {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+  padding: 9px 14px;
+}
+.studenthistoryfilters button.active {
+  border-color: #a90000;
+  background: #fff0f0;
+  color: #a90000;
+}
+.studenthistoryrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.studenthistoryrow > button:first-child {
+  flex: 1;
+  text-align: left;
+  background: white;
+  border: 0;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.archivepreview {
+  margin-top: 25px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+  padding: 20px;
+}
+.archivepreview .printreport {
+  display: block;
+  color: #111;
+  font: 14px Arial;
+  line-height: 1.5;
+}
+.archivepreview .printhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 2px solid #a90000;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+}
+.archivepreview .printsummary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.archivepreview .printcategory h2 {
+  color: #a90000;
+}
+.archivepreview .printmoment {
+  border: 1px solid #ddd;
+  padding: 15px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+}
+.archivepreview .printmomenthead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.archivepreview .printmomenthead h3 {
+  margin: 0;
+}
+.archivepreview .printcomment p {
+  white-space: pre-wrap;
+}
+.studentprintkpresults {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.studentprintkpresults p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.studentprintkpresults .followupoutcome {
+  flex: none;
+}
+@media print {
+  body:has(> .archiveprint) .app {
+    display: none !important;
+  }
+  .archiveprint {
+    display: block !important;
+  }
+  .archiveprint .printcategory {
+    break-before: page;
+  }
+  .archiveprint .printcategory:first-of-type {
+    break-before: auto;
+  }
+  .studentprintkpresults {
+    gap: 8mm;
+    margin-bottom: 6mm;
+  }
+}
+@media (max-width: 650px) {
+  .studenthistoryrow {
+    flex-wrap: wrap;
+  }
+  .archivepreview .printhead,
+  .archivepreview .printmomenthead {
+    flex-wrap: wrap;
+  }
+}
+.studenthistoryrow {
+  flex-wrap: wrap;
+}
+.studenthistoryrow > .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  min-height: 40px;
+}
+.studenthistoryrow > .deleteicon {
+  flex: none;
+}
+@media (max-width: 650px) {
+  .studenthistoryrow > button:first-child {
+    flex-basis: 100%;
+  }
+}
