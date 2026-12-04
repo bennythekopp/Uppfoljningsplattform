@@ -1,91 +1,534 @@
-.notice-switch{display:inline-flex;align-items:center;justify-content:flex-start;width:46px;min-width:46px;height:27px;padding:3px;border:0;border-radius:20px;background:#65717a;color:#fff;box-shadow:none}.notice-switch.on{background:#b00000;justify-content:flex-end}.notice-switch>span{display:block;width:21px;height:21px;border-radius:50%;background:#fff}.notice-switch:focus-visible{outline:2px solid var(--ui-text,#292929);outline-offset:3px}.notification-preference{border-top:1px solid var(--ui-line,#555);margin-top:10px;padding-top:6px}.notification-preference>small{display:block;font-size:12px;overflow-wrap:anywhere}.user-settings-bubble{max-height:calc(100dvh - 100px);overflow:visible}.user-settings-content{max-height:inherit;overflow-y:auto;overscroll-behavior:contain}.tcpa-settings-menu{max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}.notification-list>article{padding:15px 17px;border-bottom:1px solid var(--ui-line,#ddd);overflow-wrap:anywhere}.notification-list>article.unread{background:color-mix(in srgb,var(--ui-surface,#fff) 95%,#b00000)}.notification-list>article>p{margin:8px 0}.notification-list>article>small{display:block;color:var(--ui-muted,#777)}.notification-list>article>button{margin-top:12px}.notice-change{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:7px;align-items:center;margin-top:12px}.notice-change>small{grid-column:1/-1;color:var(--ui-muted,#777)}.notification-list .notice-change .notice-cell{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;padding:8px;border-left:4px solid var(--planning-color,transparent);border-radius:5px;color:var(--ui-text,#292929)}.people-visibility-head,.people-visibility-row{display:grid;grid-template-columns:minmax(130px,2fr) minmax(100px,1fr) 80px 90px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ui-line,#ddd)}.people-visibility-row>label{display:flex;align-items:center;justify-content:center;gap:8px}.people-visibility-row>label>span{display:none}.people-visibility-row>strong{overflow-wrap:anywhere}.people-visibility-head{font-weight:700}.people-visibility-row input{accent-color:#b00000;width:20px;height:20px}.people-visibility-list{margin:12px 0}.admin-module>label{display:grid;gap:7px}.admin-module>label>input{max-width:100%}@media(max-width:650px){.people-visibility-head{display:none}.people-visibility-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.people-visibility-row>label>span{display:inline}.people-visibility-row>label{justify-content:flex-start}.people-visibility-row>strong{grid-column:1}.people-visibility-row>span{grid-column:2;text-align:right;font-size:13px}.notification-popover .notice-change{font-size:14px}}@media print{.notification-preference{display:none}}
+.notice-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 46px;
+  min-width: 46px;
+  height: 27px;
+  padding: 3px;
+  border: 0;
+  border-radius: 20px;
+  background: #65717a;
+  color: #fff;
+  box-shadow: none;
+}
+.notice-switch.on {
+  background: #b00000;
+  justify-content: flex-end;
+}
+.notice-switch > span {
+  display: block;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+}
+.notice-switch:focus-visible {
+  outline: 2px solid var(--ui-text, #292929);
+  outline-offset: 3px;
+}
+.notification-preference {
+  border-top: 1px solid var(--ui-line, #555);
+  margin-top: 10px;
+  padding-top: 6px;
+}
+.notification-preference > small {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.user-settings-bubble {
+  max-height: calc(100dvh - 100px);
+  overflow: visible;
+}
+.user-settings-content {
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tcpa-settings-menu {
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.notification-list > article {
+  padding: 15px 17px;
+  border-bottom: 1px solid var(--ui-line, #ddd);
+  overflow-wrap: anywhere;
+}
+.notification-list > article.unread {
+  background: color-mix(in srgb, var(--ui-surface, #fff) 95%, #b00000);
+}
+.notification-list > article > p {
+  margin: 8px 0;
+}
+.notification-list > article > small {
+  display: block;
+  color: var(--ui-muted, #777);
+}
+.notification-list > article > button {
+  margin-top: 12px;
+}
+.notice-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+  margin-top: 12px;
+}
+.notice-change > small {
+  grid-column: 1/-1;
+  color: var(--ui-muted, #777);
+}
+.notification-list .notice-change .notice-cell {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding: 8px;
+  border-left: 4px solid var(--planning-color, transparent);
+  border-radius: 5px;
+  color: var(--ui-text, #292929);
+}
+.people-visibility-head,
+.people-visibility-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 2fr) minmax(100px, 1fr) 80px 90px;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ui-line, #ddd);
+}
+.people-visibility-row > label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.people-visibility-row > label > span {
+  display: none;
+}
+.people-visibility-row > strong {
+  overflow-wrap: anywhere;
+}
+.people-visibility-head {
+  font-weight: 700;
+}
+.people-visibility-row input {
+  accent-color: #b00000;
+  width: 20px;
+  height: 20px;
+}
+.people-visibility-list {
+  margin: 12px 0;
+}
+.admin-module > label {
+  display: grid;
+  gap: 7px;
+}
+.admin-module > label > input {
+  max-width: 100%;
+}
+@media (max-width: 650px) {
+  .people-visibility-head {
+    display: none;
+  }
+  .people-visibility-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .people-visibility-row > label > span {
+    display: inline;
+  }
+  .people-visibility-row > label {
+    justify-content: flex-start;
+  }
+  .people-visibility-row > strong {
+    grid-column: 1;
+  }
+  .people-visibility-row > span {
+    grid-column: 2;
+    text-align: right;
+    font-size: 13px;
+  }
+  .notification-popover .notice-change {
+    font-size: 14px;
+  }
+}
+@media print {
+  .notification-preference {
+    display: none;
+  }
+}
 /* Use the same tint and colour stripe as the actual planning cells. */
-.notification-list .notice-cell[style*="--planning-color"]{background-color:color-mix(in srgb,var(--planning-color) 13%,var(--ui-surface,#fff))!important;color:var(--ui-text,#252525)!important;background-image:linear-gradient(to right,var(--planning-color) 0 3px,transparent 3px)!important;border-left:0}
-html[data-theme=dark] .notification-list .notice-cell[style*="--planning-color"]{background-color:color-mix(in srgb,var(--planning-color) 18%,#25292d)!important;color:#f1f3f5!important}
+.notification-list .notice-cell[style*='--planning-color'] {
+  background-color: color-mix(in srgb, var(--planning-color) 13%, var(--ui-surface, #fff)) !important;
+  color: var(--ui-text, #252525) !important;
+  background-image: linear-gradient(to right, var(--planning-color) 0 3px, transparent 3px) !important;
+  border-left: 0;
+}
+html[data-theme='dark'] .notification-list .notice-cell[style*='--planning-color'] {
+  background-color: color-mix(in srgb, var(--planning-color) 18%, #25292d) !important;
+  color: #f1f3f5 !important;
+}
 
 /* V17.2: keep notification switches pill-shaped despite general settings-button styles. */
-html body .notification-preference button.notice-switch[role="switch"]{
- -webkit-appearance:none!important;appearance:none!important;position:relative!important;
- display:inline-block!important;box-sizing:border-box!important;flex:0 0 56px!important;
- width:56px!important;min-width:56px!important;max-width:56px!important;
- height:32px!important;min-height:32px!important;max-height:32px!important;
- margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;
- background:#65717a!important;background-image:none!important;box-shadow:none!important;
- overflow:hidden!important;vertical-align:middle;cursor:pointer;
- transition:background-color .18s ease;
+html body .notification-preference button.notice-switch[role='switch'] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  position: relative !important;
+  display: inline-block !important;
+  box-sizing: border-box !important;
+  flex: 0 0 56px !important;
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #65717a !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
 }
-html body .notification-preference button.notice-switch[role="switch"].on{background:#b00000!important}
-html body .notification-preference button.notice-switch[role="switch"]>span{
- position:absolute!important;display:block!important;box-sizing:border-box!important;
- left:4px!important;top:4px!important;right:auto!important;bottom:auto!important;
- width:24px!important;min-width:24px!important;max-width:24px!important;
- height:24px!important;min-height:24px!important;max-height:24px!important;
- margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
- background:#fff!important;box-shadow:0 1px 3px #0003!important;
- transform:translateX(0)!important;transition:transform .18s ease;
+html body .notification-preference button.notice-switch[role='switch'].on {
+  background: #b00000 !important;
 }
-html body .notification-preference button.notice-switch[role="switch"].on>span{transform:translateX(24px)!important}
-html body .notification-preference button.notice-switch[role="switch"]:focus-visible{outline:2px solid var(--ui-text,#292929)!important;outline-offset:3px!important}
-html body .notification-preference button.notice-switch[role="switch"]:disabled{cursor:wait;opacity:.6}
-@media(prefers-reduced-motion:reduce){html body .notification-preference button.notice-switch[role="switch"],html body .notification-preference button.notice-switch[role="switch"]>span{transition:none!important}}
+html body .notification-preference button.notice-switch[role='switch'] > span {
+  position: absolute !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  left: 4px !important;
+  top: 4px !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px #0003 !important;
+  transform: translateX(0) !important;
+  transition: transform 0.18s ease;
+}
+html body .notification-preference button.notice-switch[role='switch'].on > span {
+  transform: translateX(24px) !important;
+}
+html body .notification-preference button.notice-switch[role='switch']:focus-visible {
+  outline: 2px solid var(--ui-text, #292929) !important;
+  outline-offset: 3px !important;
+}
+html body .notification-preference button.notice-switch[role='switch']:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .notification-preference button.notice-switch[role='switch'],
+  html body .notification-preference button.notice-switch[role='switch'] > span {
+    transition: none !important;
+  }
+}
 
 /* V17.3: shared bell between export and settings, without expanding the brand/header. */
-html body .tcpa-header>.tcpa-header-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;min-width:0}
-html body .tcpa-header-actions>.app-notifications{position:relative;display:block;flex:0 0 auto;margin:0;padding:0}
-html body .tcpa-header-actions .notification-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:40px;min-width:40px;height:40px;min-height:40px;margin:0;padding:8px;border:0;background:transparent;color:var(--ui-text,#f3f3f3);border-radius:8px;box-shadow:none}
-html body .tcpa-header-actions .notification-trigger>.notification-count{position:absolute;top:0;right:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;background:#b00000;color:#fff;border-radius:999px;font-size:10px;line-height:16px}
-@media(max-width:600px){html body .tcpa-header{gap:8px;padding-left:12px;padding-right:12px}html body .tcpa-header>img{width:34px;height:34px;flex:none}html body .tcpa-header>div:not(.tcpa-header-actions){min-width:0;flex:1}html body .tcpa-header>div:not(.tcpa-header-actions)>strong{font-size:18px;white-space:nowrap}html body .tcpa-header>div:not(.tcpa-header-actions)>small{font-size:10px}html body .tcpa-header>.tcpa-header-actions{gap:4px}html body .tcpa-header-actions .notification-trigger{width:36px;min-width:36px;height:40px}}
+html body .tcpa-header > .tcpa-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+html body .tcpa-header-actions > .app-notifications {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+}
+html body .tcpa-header-actions .notification-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text, #f3f3f3);
+  border-radius: 8px;
+  box-shadow: none;
+}
+html body .tcpa-header-actions .notification-trigger > .notification-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background: #b00000;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 16px;
+}
+@media (max-width: 600px) {
+  html body .tcpa-header {
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  html body .tcpa-header > img {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+  html body .tcpa-header > div:not(.tcpa-header-actions) {
+    min-width: 0;
+    flex: 1;
+  }
+  html body .tcpa-header > div:not(.tcpa-header-actions) > strong {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  html body .tcpa-header > div:not(.tcpa-header-actions) > small {
+    font-size: 10px;
+  }
+  html body .tcpa-header > .tcpa-header-actions {
+    gap: 4px;
+  }
+  html body .tcpa-header-actions .notification-trigger {
+    width: 36px;
+    min-width: 36px;
+    height: 40px;
+  }
+}
 
 /* V17.4: intrinsic text measurement sizes the row; editing fills the entire cell. */
-html body .planning-table :is(td.planning-task,td.planning-shared){position:relative;vertical-align:top}
-html body .planning-table .planning-text-editor{position:static;display:block;min-height:33px;min-width:0}
-html body .planning-table .planning-text-measure{display:block;box-sizing:border-box;min-height:33px;width:100%;padding:8px 25px 8px 5px;font:inherit;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;visibility:hidden;pointer-events:none}
-html body .planning-table .planning-text-editor>textarea{position:absolute!important;inset:0!important;box-sizing:border-box!important;display:block!important;width:100%!important;height:100%!important;min-height:33px!important;margin:0!important;padding:8px 25px 8px 5px!important;resize:none;overflow:hidden;outline:none!important;z-index:1}
-html body .planning-table :is(td.planning-task,td.planning-shared):has(>.planning-text-editor>textarea:focus){outline:2px solid #d64646;outline-offset:-2px;z-index:4}
+html body .planning-table :is(td.planning-task, td.planning-shared) {
+  position: relative;
+  vertical-align: top;
+}
+html body .planning-table .planning-text-editor {
+  position: static;
+  display: block;
+  min-height: 33px;
+  min-width: 0;
+}
+html body .planning-table .planning-text-measure {
+  display: block;
+  box-sizing: border-box;
+  min-height: 33px;
+  width: 100%;
+  padding: 8px 25px 8px 5px;
+  font: inherit;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  pointer-events: none;
+}
+html body .planning-table .planning-text-editor > textarea {
+  position: absolute !important;
+  inset: 0 !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 33px !important;
+  margin: 0 !important;
+  padding: 8px 25px 8px 5px !important;
+  resize: none;
+  overflow: hidden;
+  outline: none !important;
+  z-index: 1;
+}
+html body .planning-table :is(td.planning-task, td.planning-shared):has(> .planning-text-editor > textarea:focus) {
+  outline: 2px solid #d64646;
+  outline-offset: -2px;
+  z-index: 4;
+}
 /* Preserve the separate half-night tour drawing and its dedicated input. */
-html body .planning-table td.planning-tour:has(input:focus){outline:2px solid #d64646;outline-offset:-2px;z-index:4}
-html body .planning-table td.planning-tour input:focus{outline:none!important}
+html body .planning-table td.planning-tour:has(input:focus) {
+  outline: 2px solid #d64646;
+  outline-offset: -2px;
+  z-index: 4;
+}
+html body .planning-table td.planning-tour input:focus {
+  outline: none !important;
+}
 
-html body .planning-table :is(td.planning-task,td.planning-shared):has(>.planning-text-editor>textarea.cell-error){outline:2px solid #c02222;outline-offset:-2px}
+html body .planning-table :is(td.planning-task, td.planning-shared):has(> .planning-text-editor > textarea.cell-error) {
+  outline: 2px solid #c02222;
+  outline-offset: -2px;
+}
 /* Normal tour editors also fill a tall row; split-night display remains intact. */
-html body .planning-table td.planning-tour:not(.night-half)>.planning-tour-editor{position:static!important;min-height:33px}
-html body .planning-table td.planning-tour:not(.night-half)>.planning-tour-editor>input{position:absolute!important;inset:0!important;box-sizing:border-box!important;width:100%!important;height:100%!important;margin:0!important}
-html body .planning-table td.planning-tour.night-half.is-focused>.planning-tour-editor{inset:0!important;height:100%!important}
+html body .planning-table td.planning-tour:not(.night-half) > .planning-tour-editor {
+  position: static !important;
+  min-height: 33px;
+}
+html body .planning-table td.planning-tour:not(.night-half) > .planning-tour-editor > input {
+  position: absolute !important;
+  inset: 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+}
+html body .planning-table td.planning-tour.night-half.is-focused > .planning-tour-editor {
+  inset: 0 !important;
+  height: 100% !important;
+}
 
 /* V17.5: table-cell heights are measured after layout and on row resizing. */
-html body .planning-table .planning-text-editor>textarea{height:var(--planning-editor-height,100%)!important;max-height:none!important}
-html body .planning-table :is(td.planning-task,td.planning-shared):has(>.planning-text-editor>textarea:focus){outline:none!important}
-html body .planning-table .planning-text-editor:focus-within::after{content:"";position:absolute;left:0;top:0;width:100%;height:var(--planning-editor-height,100%);box-sizing:border-box;border:2px solid #d64646;pointer-events:none;z-index:6}
-html body .planning-table .planning-text-editor:has(>textarea.cell-error)::after{content:"";position:absolute;left:0;top:0;width:100%;height:var(--planning-editor-height,100%);box-sizing:border-box;border:2px solid #c02222;pointer-events:none;z-index:6}
+html body .planning-table .planning-text-editor > textarea {
+  height: var(--planning-editor-height, 100%) !important;
+  max-height: none !important;
+}
+html body .planning-table :is(td.planning-task, td.planning-shared):has(> .planning-text-editor > textarea:focus) {
+  outline: none !important;
+}
+html body .planning-table .planning-text-editor:focus-within::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--planning-editor-height, 100%);
+  box-sizing: border-box;
+  border: 2px solid #d64646;
+  pointer-events: none;
+  z-index: 6;
+}
+html body .planning-table .planning-text-editor:has(> textarea.cell-error)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--planning-editor-height, 100%);
+  box-sizing: border-box;
+  border: 2px solid #c02222;
+  pointer-events: none;
+  z-index: 6;
+}
 
 /* V17.6: reset the fixed website bell's offsets inside the app header. */
-html body .tcpa-header-actions>.app-notifications{
- position:relative;inset:auto;top:auto;right:auto;bottom:auto;left:auto;
- display:flex;align-items:center;justify-content:center;align-self:center;
- flex:0 0 auto;height:44px;margin:0;padding:0;transform:none;line-height:1;
+html body .tcpa-header-actions > .app-notifications {
+  position: relative;
+  inset: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex: 0 0 auto;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  transform: none;
+  line-height: 1;
 }
-html body .tcpa-header>.tcpa-header-actions{align-self:center;flex-wrap:nowrap}
-html body .tcpa-header-actions>.tcpa-settings{align-self:center;margin:0}
-html body .tcpa-header-actions .notification-trigger{align-self:center;vertical-align:middle;transform:none}
+html body .tcpa-header > .tcpa-header-actions {
+  align-self: center;
+  flex-wrap: nowrap;
+}
+html body .tcpa-header-actions > .tcpa-settings {
+  align-self: center;
+  margin: 0;
+}
+html body .tcpa-header-actions .notification-trigger {
+  align-self: center;
+  vertical-align: middle;
+  transform: none;
+}
 
 /* V18: full TD focus ring independent of the editor's intrinsic text height. */
-html body .planning-table .planning-full-cell{position:static!important;min-height:33px;min-width:0}
-html body .planning-table .planning-cell-measure{display:block;visibility:hidden;pointer-events:none;box-sizing:border-box;min-height:33px;padding:8px 25px 8px 5px;font:inherit;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-html body .planning-table .planning-full-cell>textarea{position:absolute!important;top:0!important;left:0!important;bottom:auto!important;right:auto!important;box-sizing:border-box!important;max-height:none!important;min-height:0!important;margin:0!important;padding:8px 25px 8px 5px!important;outline:none!important;resize:none;overflow:hidden;z-index:1}
-html body .planning-table td:has(>.planning-full-cell>textarea:focus)::after,
-html body .planning-table td:has(>.planning-full-cell>textarea.cell-error)::after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #d64646;z-index:6}
-html body .planning-table td:has(>.planning-full-cell>textarea:focus){z-index:4}
-html body .planning-table .planning-cell-error{max-width:290px;overflow-wrap:anywhere}
+html body .planning-table .planning-full-cell {
+  position: static !important;
+  min-height: 33px;
+  min-width: 0;
+}
+html body .planning-table .planning-cell-measure {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  min-height: 33px;
+  padding: 8px 25px 8px 5px;
+  font: inherit;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+html body .planning-table .planning-full-cell > textarea {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: auto !important;
+  right: auto !important;
+  box-sizing: border-box !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px 25px 8px 5px !important;
+  outline: none !important;
+  resize: none;
+  overflow: hidden;
+  z-index: 1;
+}
+html body .planning-table td:has(> .planning-full-cell > textarea:focus)::after,
+html body .planning-table td:has(> .planning-full-cell > textarea.cell-error)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid #d64646;
+  z-index: 6;
+}
+html body .planning-table td:has(> .planning-full-cell > textarea:focus) {
+  z-index: 4;
+}
+html body .planning-table .planning-cell-error {
+  max-width: 290px;
+  overflow-wrap: anywhere;
+}
 
 /* The planning app header stays dark in both themes. */
-html body .tcpa-header .tcpa-header-actions button:is(.planning-export-trigger,.notification-trigger) {
+html body .tcpa-header .tcpa-header-actions button:is(.planning-export-trigger, .notification-trigger) {
   color: #fff !important;
 }
 html body .tcpa-header .tcpa-header-actions button.planning-export-trigger {
   background: #34383c !important;
   border-color: #646a70 !important;
 }
-html body .tcpa-header .tcpa-header-actions button.planning-export-trigger:is(:hover,:active) {
+html body .tcpa-header .tcpa-header-actions button.planning-export-trigger:is(:hover, :active) {
   background: #454a50 !important;
 }
 html body .tcpa-header .tcpa-header-actions button.notification-trigger {

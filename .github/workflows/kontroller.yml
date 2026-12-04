@@ -1,0 +1,33 @@
+# Kör typkontroll, alla tester och produktionsbygget på varje pull request och på main.
+name: Kontroller
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: kontroller-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kontroller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installera beroenden
+        run: npm ci
+      - name: Typkontroll
+        run: npm run typecheck
+      - name: Tester
+        run: npm test
+      - name: Produktionsbygge
+        run: npm run build

@@ -1,0 +1,13 @@
+node_modules
+.next
+package-lock.json
+# Körda migreringar får aldrig ändras (Netlify kontrollerar dem).
+netlify/database/migrations
+# Genererad fil och data
+app/migration-list.ts
+**/*.json
+app/private-guides
+public
+docs
+*.md
+next-env.d.ts
