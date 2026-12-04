@@ -7,7 +7,7 @@ import {panelBody,panelLog,PanelError,short,staffList} from '../../panel-server'
 export const dynamic='force-dynamic';
 const shortcutModules:Record<string,any>={'new-task':'tasks','new-notice':'notices','new-reminder':'reminders'};
 async function get(){const u=(await currentUser())!,allowed=await allowedModules(u);const [items,prefs,reads,users]=await Promise.all([
- db.prepare('SELECT id,kind,owner_email AS ownerEmail,data,revision,updated_at AS updatedAt,updated_by AS updatedBy FROM panel_items WHERE (owner_email IS NULL OR owner_email=?) AND kind=ANY(?::text[]) ORDER BY updated_at DESC').bind(u.email,['task','notice','introduction','reminder','email-template'].filter(kind=>allowed.includes(panelItemModule(kind)!))).all(),
+ db.prepare('SELECT id,kind,owner_email AS ownerEmail,data,revision,updated_at AS updatedAt,updated_by AS updatedBy FROM panel_items WHERE (owner_email IS NULL OR owner_email=?) AND kind=ANY(?::text[]) ORDER BY updated_at DESC').bind(u.email,['task','notice','introduction','reminder'].filter(kind=>allowed.includes(panelItemModule(kind)!))).all(),
  db.prepare('SELECT data,revision FROM panel_preferences WHERE user_email=?').bind(u.email).first<{data:unknown,revision:number}>(),
  allowed.includes('notices')?db.prepare('SELECT notice_id AS noticeId,user_email AS userEmail FROM panel_notice_reads').all():Promise.resolve({results:[]}),allowed.some(m=>m==='tasks'||m==='reminders')?staffList():Promise.resolve([])]);
  const preferences={...(prefs?.data||{})} as any;
@@ -25,12 +25,12 @@ async function mutate(req:Request){const u=(await currentUser())!,b=await panelB
  if(b.action==='preference'){
   if(['favorites','shortcuts','introduction'].includes(b.key))await requireModule(u,b.key);
   if(!['layout','favorites','shortcuts','introduction','orders'].includes(b.key))throw new PanelError('Ogiltig inställning');
-  if(b.key==='layout'&&(!Array.isArray(b.value)||b.value.length>40||b.value.some((m:any)=>!m||typeof m.id!=='string'||!['notices','tasks','templates','introduction','reminders','favorites','shortcuts','notes','grundschema','planning'].includes(m.kind)||!['x','y','w','h'].every(k=>Number.isInteger(m[k]))||m.x<0||m.y<0||m.y>1000||m.w<2||m.w>12||m.x+m.w>12||m.h<3||m.h>20)||new Set(b.value.map((m:any)=>m.id)).size!==b.value.length))throw new PanelError('Ogiltig layout');
-  if(b.key==='favorites'&&(!Array.isArray(b.value)||b.value.length>100||b.value.some((f:any)=>!f||typeof f.id!=='string'||typeof f.title!=='string'||f.title.length>300||f.documentId!==undefined||f.view&&!['overview','tasks','templates','notices','introduction','reminders','notes','grundschema','planning'].includes(f.view))))throw new PanelError('Ogiltiga favoriter');
+  if(b.key==='layout'&&(!Array.isArray(b.value)||b.value.length>40||b.value.some((m:any)=>!m||typeof m.id!=='string'||!['notices','tasks','introduction','reminders','favorites','shortcuts','notes','grundschema','planning'].includes(m.kind)||!['x','y','w','h'].every(k=>Number.isInteger(m[k]))||m.x<0||m.y<0||m.y>1000||m.w<2||m.w>12||m.x+m.w>12||m.h<3||m.h>20)||new Set(b.value.map((m:any)=>m.id)).size!==b.value.length))throw new PanelError('Ogiltig layout');
+  if(b.key==='favorites'&&(!Array.isArray(b.value)||b.value.length>100||b.value.some((f:any)=>!f||typeof f.id!=='string'||typeof f.title!=='string'||f.title.length>300||f.documentId!==undefined||f.view&&!['overview','tasks','notices','introduction','reminders','notes','grundschema','planning'].includes(f.view))))throw new PanelError('Ogiltiga favoriter');
   if(b.key==='shortcuts'&&(!Array.isArray(b.value)||b.value.length>10||b.value.some((v:any)=>!['new-notice','new-task','new-reminder','people','assessments'].includes(v))))throw new PanelError('Ogiltiga snabbåtgärder');
   if(b.key==='introduction'&&(!b.value||Array.isArray(b.value)||typeof b.value!=='object'||Object.keys(b.value).length>1000||Object.values(b.value).some(v=>typeof v!=='boolean')))throw new PanelError('Ogiltiga framsteg');
   const orders=b.key==='orders'?b.value:b.key==='layout'?b.orders:undefined;
-  if((b.key==='orders'||orders!==undefined)&&(!orders||Array.isArray(orders)||typeof orders!=='object'||Object.keys(orders).some(k=>!['notices','tasks','templates','introduction','reminders','favorites','shortcuts','notes','grundschema','planning'].includes(k))||Object.values(orders).some((ids:any)=>!Array.isArray(ids)||ids.length>1000||ids.some((id:any)=>typeof id!=='string'||id.length>100)||new Set(ids).size!==ids.length)))throw new PanelError('Ogiltig ordning');
+  if((b.key==='orders'||orders!==undefined)&&(!orders||Array.isArray(orders)||typeof orders!=='object'||Object.keys(orders).some(k=>!['notices','tasks','introduction','reminders','favorites','shortcuts','notes','grundschema','planning'].includes(k))||Object.values(orders).some((ids:any)=>!Array.isArray(ids)||ids.length>1000||ids.some((id:any)=>typeof id!=='string'||id.length>100)||new Set(ids).size!==ids.length)))throw new PanelError('Ogiltig ordning');
   await db.prepare('INSERT INTO panel_preferences(user_email,data,revision) VALUES(?,?::jsonb,1) ON CONFLICT(user_email) DO NOTHING').bind(u.email,'{}').run();
   const old=await db.prepare('SELECT revision,data FROM panel_preferences WHERE user_email=? FOR UPDATE').bind(u.email).first<{revision:number,data:any}>();
   if(old!.revision!==(b.revision||1))throw new PanelError('Dina inställningar har ändrats på en annan flik. Uppdatera och försök igen.',409);
@@ -51,7 +51,7 @@ async function mutate(req:Request){const u=(await currentUser())!,b=await panelB
  if(old)await requireModule(u,panelItemModule(old.kind)!);
  if(b.action==='delete'){if(!old)throw new PanelError('Välj innehåll');await db.prepare('DELETE FROM panel_items WHERE id=?').bind(old.id).run();await panelLog(u,'Modulinnehåll borttaget',old.owner_email?(old.kind==='reminder'?'Privat påminnelse':'Privat uppgift'):old.data.title);return Response.json({ok:true})}
  if(b.action!=='save')throw new PanelError('Okänd åtgärd');
- const kind=old?.kind||b.kind;if(!['task','notice','introduction','reminder','email-template'].includes(kind))throw new PanelError('Ogiltig modul');
+ const kind=old?.kind||b.kind;if(!['task','notice','introduction','reminder'].includes(kind))throw new PanelError('Ogiltig modul');
  if(!old&&b.scope!==undefined&&!['shared','private'].includes(b.scope))throw new PanelError('Välj Gemensamt eller Privat');
  await requireModule(u,panelItemModule(kind)!);
  const owner=old?old.owner_email:['task','reminder'].includes(kind)&&(b.scope==='private'||b.scope===undefined&&kind==='reminder')?u.email:null;
@@ -59,7 +59,6 @@ async function mutate(req:Request){const u=(await currentUser())!,b=await panelB
  const data:any={title,body:short(raw.body,30000)};
  if(['task','reminder'].includes(kind)){data.due=short(raw.due,30);if(data.due&&!/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(data.due))throw new PanelError('Ogiltigt datum');if(data.due&&!Number.isFinite(deadlineTime(data.due)))throw new PanelError('Ogiltigt datum eller klockslag i svensk tid');data.done=raw.done===true;data.completedAt=data.done?(old?.data.done?(old.data.completedAt??old.updated_at):Date.now()):null;data.assignee=short(raw.assignee);if(data.assignee&&!(await staffList()).some((s:any)=>s.email===data.assignee))throw new PanelError('Ansvarig måste vara instruktör eller administratör');data.priority=['normal','high'].includes(raw.priority)?raw.priority:'normal'}
  if(kind==='notice')data.important=raw.important===true;
- if(kind==='email-template'){data.outlookKind=raw.outlookKind==='meeting'?'meeting':'mail';data.subject=short(raw.subject,1000).replace(/[\r\n]/g,'')}
  const id=old?.id||crypto.randomUUID(),now=Date.now();
  if(old)await db.prepare('UPDATE panel_items SET data=?::jsonb,revision=revision+1,updated_at=?,updated_by=? WHERE id=?').bind(JSON.stringify(data),now,u.email,id).run();
  else await db.prepare('INSERT INTO panel_items(id,kind,owner_email,data,created_at,updated_at,updated_by) VALUES(?,?,?,?::jsonb,?,?,?)').bind(id,kind,owner,JSON.stringify(data),now,now,u.email).run();
