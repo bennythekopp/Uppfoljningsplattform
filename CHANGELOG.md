@@ -4,6 +4,7 @@ Nyast först. Detaljerade anvisningar för äldre versioner ligger kvar i [docs/
 
 ## December 2026
 
+- **Borttagna användare försvinner ur planeringen.** Tas en användare bort, eller får en annan roll än Administratör/Instruktör, döljs personens kolumn i Planering från och med innevarande år. Tidigare år och all planering finns kvar, och kolumnen kommer tillbaka om personen blir instruktör igen. Migrering 0055 döljer kolumner för redan borttagna användare.
 - **Databasstatus.** Administratörsverktyg visar databasversion och väntande migreringar. Testversioner visar om de har en egen databaskopia. Migrering 0054.
 - **Automatiska kontroller.** GitHub Actions kör typkontroll, alla tester och bygget på varje pull request. `npm test` kör alla tester.
 - **Trasiga tester lagade.** Rättat: Excel-exporten av planeringen skrev in radbrytningar mitt i cellvärden.
