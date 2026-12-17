@@ -68,6 +68,17 @@ export function scheduleTour(config: ScheduleConfig, row: number, day: string) {
   const weekday = ((delta % 7) + 7) % 7;
   return config.pattern[week]?.[weekday] || '';
 }
+/** Monday of the week the schedule starts in. Placements are shown from this day on. */
+export function scheduleStartWeek(config: ScheduleConfig) {
+  const start = new Date(config.startDate + 'T12:00:00Z');
+  if (Number.isNaN(start.getTime())) return '';
+  return addDays(config.startDate, -((start.getUTCDay() + 6) % 7));
+}
+/** The tour for a placement row, empty before the week the schedule starts. */
+export function placementTour(config: ScheduleConfig, row: number, day: string) {
+  const from = scheduleStartWeek(config);
+  return from && day < from ? '' : scheduleTour(config, row, day);
+}
 export function yearDays(year: number) {
   const out: string[] = [];
   for (let day = year + '-01-01'; day.slice(0, 4) === String(year); day = addDays(day, 1)) out.push(day);

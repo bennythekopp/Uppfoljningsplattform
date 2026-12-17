@@ -13,7 +13,7 @@ import {
   initials,
   isoWeek,
   months,
-  scheduleTour,
+  placementTour,
   tourLabel,
   tourStyle,
   weekdays,
@@ -551,7 +551,7 @@ function Placement({
                       </div>
                     </td>
                     {days.map(day => {
-                      const code = scheduleTour(group.config, row, day);
+                      const code = placementTour(group.config, row, day);
                       return (
                         <td
                           key={day}
@@ -563,9 +563,9 @@ function Placement({
                             night={scheduleNight(
                               group.config,
                               code,
-                              scheduleTour(group.config, row, addDays(day, -1)),
-                              scheduleTour(group.config, row, addDays(day, 1)),
-                              scheduleTour(group.config, row, addDays(day, -2)),
+                              placementTour(group.config, row, addDays(day, -1)),
+                              placementTour(group.config, row, addDays(day, 1)),
+                              placementTour(group.config, row, addDays(day, -2)),
                             )}
                           />
                         </td>
