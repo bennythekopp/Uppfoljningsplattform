@@ -3,7 +3,7 @@ import { fetchJson } from './request-json';
 import { activeInterval } from './client-activity';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, CheckCheck, X } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import './notification-bell.css';
 import type { PlanningNotice } from './planning-notification-types';
 import NotificationValueCell from './notification-value';
@@ -23,16 +23,25 @@ type Notice = {
 export default function NotificationBell({ role, email, app = false }: { role: string; email: string; app?: boolean }) {
   const [notices, setNotices] = useState<Notice[]>([]),
     [open, setOpen] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    // Notices that were unread when the panel opened stay highlighted until it closes.
+    [fresh, setFresh] = useState<Set<string>>(new Set());
   const host = useRef<HTMLDivElement>(null),
     popup = useRef<HTMLElement>(null);
   const [bounds, setBounds] = useState({ left: 12, top: 70, width: 370, height: 500 });
   const load = useCallback(async () => {
     try {
       const rows: Notice[] = await fetchJson('/api/notifications', { headers: app ? { 'x-tc-app': 'planning' } : {} });
-      setNotices(app ? rows.filter(n => n.kind !== 'proposal') : rows);
-    } catch {}
+      const visible = app ? rows.filter(n => n.kind !== 'proposal') : rows;
+      setNotices(visible);
+      return visible;
+    } catch {
+      return undefined;
+    }
   }, [app]);
+  useEffect(() => {
+    if (!open) setFresh(new Set());
+  }, [open]);
   useEffect(() => {
     void load();
     const interval = activeInterval(() => load(), 600000);
@@ -119,17 +128,19 @@ export default function NotificationBell({ role, email, app = false }: { role: s
       setError((e as Error).message);
     }
   }
-  async function readAll() {
-    const ids = notices.filter(n => !n.read).map(n => n.id);
+  /** Opening the panel marks every visible notice as read. */
+  async function readAll(rows: Notice[]) {
+    const ids = rows.filter(n => !n.read).map(n => n.id);
     if (!ids.length) return;
-    setError('');
+    setFresh(new Set(ids));
     try {
       const result = await post({ action: 'readAll', ids });
       const done = new Set<string>(result.read || []);
-      setNotices(rows =>
-        rows.map(n => (done.has(n.id) ? { ...n, read: true, expiresAt: result.expiresAt?.[n.id] ?? n.expiresAt } : n)),
+      setNotices(list =>
+        list.map(n => (done.has(n.id) ? { ...n, read: true, expiresAt: result.expiresAt?.[n.id] ?? n.expiresAt } : n)),
       );
-      if (done.size < ids.length) setError('Några notiser kunde inte markeras som lästa.');
+      // The other bell (mobile/desktop header) updates its counter too.
+      window.dispatchEvent(new Event('site-notifications-changed'));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -163,9 +174,12 @@ export default function NotificationBell({ role, email, app = false }: { role: s
         aria-label={unread ? `${unread} nya notiser` : 'Notiser'}
         aria-expanded={open}
         onClick={() => {
-          setOpen(v => !v);
+          const opening = !open;
+          setOpen(opening);
           setError('');
-          void load();
+          void load().then(rows => {
+            if (opening && rows) void readAll(rows);
+          });
         }}
       >
         <Bell size={21} />
@@ -182,20 +196,9 @@ export default function NotificationBell({ role, email, app = false }: { role: s
           >
             <header>
               <strong>Notiser</strong>
-              <div className="notification-header-actions">
-                <button
-                  type="button"
-                  className="notification-read-all"
-                  disabled={!unread}
-                  onClick={() => void readAll()}
-                >
-                  <CheckCheck size={16} aria-hidden="true" />
-                  Läs alla
-                </button>
-                <button type="button" aria-label="Stäng notiser" onClick={() => setOpen(false)}>
-                  <X size={18} />
-                </button>
-              </div>
+              <button type="button" aria-label="Stäng notiser" onClick={() => setOpen(false)}>
+                <X size={18} />
+              </button>
             </header>
             {error && (
               <p className="notification-error" role="alert">
@@ -208,7 +211,7 @@ export default function NotificationBell({ role, email, app = false }: { role: s
                   n.kind && n.payload ? (
                     <article
                       key={n.id}
-                      className={n.read ? '' : 'unread'}
+                      className={n.read && !fresh.has(n.id) ? '' : 'unread'}
                       onClick={() => {
                         void read(n);
                         if (n.id.startsWith('drive-reconnect-') && !app) {
@@ -225,7 +228,7 @@ export default function NotificationBell({ role, email, app = false }: { role: s
                         })}
                       </time>
                       <strong>{n.title}</strong>
-                      {!n.read && <i aria-label="Oläst" />}
+                      {(!n.read || fresh.has(n.id)) && <i aria-label="Ny" />}
                       <p>{n.kind === 'proposal' ? n.body : n.payload.columnName}</p>
                       <small>
                         {n.day} · {n.payload.columnName}
@@ -257,7 +260,7 @@ export default function NotificationBell({ role, email, app = false }: { role: s
                     <button
                       type="button"
                       key={n.id}
-                      className={n.read ? '' : 'unread'}
+                      className={n.read && !fresh.has(n.id) ? '' : 'unread'}
                       onClick={() => {
                         void read(n);
                         if (n.id.startsWith('drive-reconnect-') && !app) {
@@ -271,7 +274,7 @@ export default function NotificationBell({ role, email, app = false }: { role: s
                         {n.title && <strong className="notification-title">{n.title}</strong>}
                         {n.body}
                       </span>
-                      {!n.read && <i aria-label="Oläst" />}
+                      {(!n.read || fresh.has(n.id)) && <i aria-label="Ny" />}
                     </button>
                   ),
                 )
