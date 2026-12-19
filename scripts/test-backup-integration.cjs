@@ -319,23 +319,8 @@ process.env.APP_ORIGIN = 'https://handledare.netlify.app';
     );
     assert.equal(response.status, 200, await response.clone().text());
   }
-  assert.equal(
-    (
-      await engine.query(
-        "SELECT count(*) AS n FROM backup_protocol_history WHERE person_id='student' AND kind='Elevbedömning'",
-      )
-    ).rows[0].n,
-    2,
-  );
-  // Explicit saves are retained independently of mutable saved_data.
-  assert.equal(
-    (
-      await engine.query(
-        "SELECT count(*) AS n FROM backup_protocol_history WHERE person_id='student' AND kind='Examen'",
-      )
-    ).rows[0].n,
-    1,
-  );
+  // Changes are no longer copied into a separate history: the backup holds the current assessment only.
+  assert.equal((await engine.query('SELECT count(*) AS n FROM backup_protocol_history')).rows[0].n, 0);
   await engine.exec(
     fs.readFileSync(root + '/netlify/database/migrations/0035_operational_overrides_and_sharepoint.sql', 'utf8'),
   );
@@ -653,6 +638,12 @@ process.env.APP_ORIGIN = 'https://handledare.netlify.app';
     ),
     'assessment backups are PDF only',
   );
+  assert.ok(![...files.keys()].some(p => p.includes('/Historik/')), 'no file per saved change');
+  assert.equal(
+    [...files.keys()].filter(p => /\/Elever\/Test Elev_[a-f0-9]{10}\/Elevbedömning\/.*\.pdf$/.test(p)).length,
+    1,
+    'one current Elevbedömning per student',
+  );
   assert.ok(
     [...files.keys()].some(p =>
       /\/Elever\/Test Elev_[a-f0-9]{10}\/Elevbedömning\/Test Elev_Elevbedömning_\d{6}\.pdf$/.test(p),
@@ -860,7 +851,7 @@ process.env.APP_ORIGIN = 'https://handledare.netlify.app';
   assert.equal((await od.publicConnection()).connected, false);
   assert.equal((await engine.query('SELECT enabled FROM sharepoint_backup_settings')).rows[0].enabled, false);
   console.log(
-    'PASS: real APIs/database, admin monthly counts/CAS/zero/reset/year boundary; immutable protocol history; restricted backup settings; full snapshot/Word/PDF/Excel; interrupted export resumes; personal OAuth/PKCE/session/replay/preview protection, encrypted tokens, refresh rotation, account pinning, disconnect, Google Drive mocked and worker token checked. No live services called.',
+    'PASS: real APIs/database, admin monthly counts/CAS/zero/reset/year boundary; no per-change history files; restricted backup settings; full snapshot/Word/PDF/Excel; interrupted export resumes; personal OAuth/PKCE/session/replay/preview protection, encrypted tokens, refresh rotation, account pinning, disconnect, Google Drive mocked and worker token checked. No live services called.',
   );
   await engine.close();
 })().catch(e => {

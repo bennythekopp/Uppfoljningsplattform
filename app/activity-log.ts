@@ -1,5 +1,4 @@
 import 'server-only';
-import { captureBackupProtocol } from './backup-history';
 import { captureAssessment, completeRecovery } from './assessment-recovery';
 import base from './items.json';
 import { db, databaseTransaction } from './database';
@@ -135,8 +134,6 @@ export async function auditMutation(req: Request, handler: (req: Request) => Pro
         .clone()
         .json()
         .catch(() => ({}));
-      if (typeof personId === 'string' && person?.name)
-        await captureBackupProtocol(area, input, output, personId, person.name, actor.email, method);
       const undo = await completeRecovery(recovery, output);
       let action = method === 'DELETE' ? 'Borttaget' : method === 'POST' ? (input.id ? 'Ändrat' : 'Skapat') : 'Ändrat';
       if (area === 'Användare')

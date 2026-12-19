@@ -176,10 +176,9 @@ process.env.APP_ORIGIN = 'https://handledare.netlify.app';
   assert.equal(r.status, 200);
   assert.equal(r.body.data.examResults.systemH, null);
   assert.equal(r.body.savedData.examResults.systemH, 0);
-  const history = (
-    await engine.query("SELECT payload FROM backup_protocol_history WHERE person_id='student' AND kind='Examen'")
-  ).rows;
-  assert.ok(history.some(row => JSON.stringify(row.payload).includes('92.5')));
+  const saved = (await engine.query("SELECT saved_data FROM student_examinations WHERE student_id='student'")).rows[0]
+    .saved_data;
+  assert.equal(saved.examResults.systemH, 0, 'the saved examination keeps the latest saved scores');
   // The print view also renders persisted scores, including zero.
   for (const ext of ['.tsx'])
     require.extensions[ext] = (m, f) =>

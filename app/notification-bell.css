@@ -247,33 +247,3 @@
   max-width: calc(100vw - 24px);
   padding-bottom: env(safe-area-inset-bottom);
 }
-
-.notification-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.notification-popover > header .notification-read-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #b00000;
-  white-space: nowrap;
-}
-.notification-popover > header .notification-read-all:hover:not(:disabled) {
-  background: var(--ui-raised, #f1f1f1);
-}
-.notification-popover > header .notification-read-all:disabled {
-  color: var(--ui-muted, #999);
-  cursor: default;
-}
-@media screen {
-  html[data-theme='dark'] .notification-popover > header .notification-read-all:not(:disabled) {
-    color: #ffaaa3;
-  }
-}
