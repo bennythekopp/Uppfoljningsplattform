@@ -65,8 +65,10 @@ const instructorCategories: InstructorCategory[] = [
 ];
 const studentUnderlag = instructorCategories.filter(c => c !== 'Operativ IU' && c !== 'Simulator IU');
 const personalUnderlag = instructorCategories.filter(c => c === 'Operativ IU' || c === 'Simulator IU');
-// Operativ IU is shown as Obligatoriska ämnen: the shared base of every staff assessment.
-const categoryLabel = (c: InstructorCategory) => (c === 'Operativ IU' ? 'Obligatoriska ämnen' : c);
+// Operativ IU is shown as Obligatoriska ämnen (the shared base of every staff assessment)
+// and Simulator IU as Scenario/Moment.
+const categoryLabel = (c: InstructorCategory) =>
+  c === 'Operativ IU' ? 'Obligatoriska ämnen' : c === 'Simulator IU' ? 'Scenario/Moment' : c;
 import {
   UserRoundPlus,
   UserRoundMinus,
