@@ -117,7 +117,7 @@ async function post(req: Request) {
           u.email,
         );
       }
-      await panelLog(u, 'Bedömningsmoment flyttade', b.area === 'iu' ? 'Operativ IU' : 'Operativ examen');
+      await panelLog(u, 'Bedömningsmoment flyttade', b.area === 'iu' ? 'Obligatoriska ämnen' : 'Operativ examen');
       return Response.json({ ok: true });
     });
   } catch (e) {

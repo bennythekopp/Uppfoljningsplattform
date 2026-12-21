@@ -8,7 +8,7 @@ async function change(req: Request) {
     const u = (await currentUser())!,
       { area, id, hidden, previousHidden } = await req.json();
     if (
-      !['student', 'iu-op', 'iu-simulator', 'kp', 'exam'].includes(area) ||
+      !['student', 'iu-op', 'iu-simulator', 'iu-scenario', 'kp', 'exam'].includes(area) ||
       typeof id !== 'string' ||
       !id ||
       id.length > 200 ||
@@ -43,6 +43,11 @@ async function change(req: Request) {
           .prepare('SELECT id FROM iu_simulator_groups WHERE id=? AND deleted_at IS NULL')
           .bind(id)
           .first();
+      else if (area === 'iu-scenario')
+        // 'op' is the Operativ scenario (the operational categories), listed with the scenarios.
+        found =
+          id === 'op' ||
+          (await db.prepare('SELECT id FROM iu_scenarios WHERE id=? AND deleted_at IS NULL').bind(id).first());
       else if (area === 'kp')
         found = await db.prepare('SELECT id FROM kp_moments WHERE id=? AND deleted_at IS NULL').bind(id).first();
       else
