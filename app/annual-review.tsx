@@ -213,66 +213,6 @@ export default function AnnualReview({
         </div>
       )}
       <div className="iuoperativeareas">
-        {!groups.length && (
-          <p className="personnelempty">
-            Inga obligatoriska ämnen finns. Lägg till dem under Bedömningsunderlag › Obligatoriska ämnen.
-          </p>
-        )}
-        {groups.map(group => (
-          <section className="personnelcard iuassessmentcategory" key={group.id}>
-            <h3 className="iuassessmentcategorytitle">{group.title}</h3>
-            {group.rows.map(area => {
-              const a = d.chef[area.id];
-              return (
-                <div key={area.id} className={'personnelmoment ' + (a?.level || '').toLowerCase()}>
-                  <button
-                    className="personnelmomenthead"
-                    type="button"
-                    onClick={() => setExpanded(expanded === area.id ? null : area.id)}
-                    aria-expanded={expanded === area.id}
-                  >
-                    <strong>{area.title}</strong>
-                    <span>{levels.find(x => x.value === a?.level)?.label || 'Ej bedömd'}</span>
-                    <ChevronDown size={17} />
-                  </button>
-                  <SmoothDisclosure open={expanded === area.id}>
-                    <div className="personnelmomentbody">
-                      {area.description && <p className="personneldescription">{area.description}</p>}
-                      <div className="personnellevels">
-                        {levels.map(level => (
-                          <button
-                            key={level.value}
-                            type="button"
-                            disabled={disabled}
-                            aria-pressed={a?.level === level.value}
-                            className={
-                              'personnellevel ' +
-                              level.value.toLowerCase() +
-                              (a?.level === level.value ? ' selected' : '')
-                            }
-                            onClick={() => chef(area.id, { level: a?.level === level.value ? '' : level.value })}
-                          >
-                            {level.label}
-                          </button>
-                        ))}
-                      </div>
-                      <label>
-                        Kommentar
-                        <textarea
-                          maxLength={3000}
-                          rows={2}
-                          disabled={disabled}
-                          value={a?.comment || ''}
-                          onChange={e => chef(area.id, { comment: e.target.value })}
-                        />
-                      </label>
-                    </div>
-                  </SmoothDisclosure>
-                </div>
-              );
-            })}
-          </section>
-        ))}
         <section className="personnelcard iuassessmentcategory">
           <h3 className="iuassessmentcategorytitle">Nyheter och provresultat</h3>
           <div className="annualexams">
@@ -364,6 +304,66 @@ export default function AnnualReview({
             })}
           </div>
         </section>
+        {!groups.length && (
+          <p className="personnelempty">
+            Inga obligatoriska ämnen finns. Lägg till dem under Bedömningsunderlag › Obligatoriska ämnen.
+          </p>
+        )}
+        {groups.map(group => (
+          <section className="personnelcard iuassessmentcategory" key={group.id}>
+            <h3 className="iuassessmentcategorytitle">{group.title}</h3>
+            {group.rows.map(area => {
+              const a = d.chef[area.id];
+              return (
+                <div key={area.id} className={'personnelmoment ' + (a?.level || '').toLowerCase()}>
+                  <button
+                    className="personnelmomenthead"
+                    type="button"
+                    onClick={() => setExpanded(expanded === area.id ? null : area.id)}
+                    aria-expanded={expanded === area.id}
+                  >
+                    <strong>{area.title}</strong>
+                    <span>{levels.find(x => x.value === a?.level)?.label || 'Ej bedömd'}</span>
+                    <ChevronDown size={17} />
+                  </button>
+                  <SmoothDisclosure open={expanded === area.id}>
+                    <div className="personnelmomentbody">
+                      {area.description && <p className="personneldescription">{area.description}</p>}
+                      <div className="personnellevels">
+                        {levels.map(level => (
+                          <button
+                            key={level.value}
+                            type="button"
+                            disabled={disabled}
+                            aria-pressed={a?.level === level.value}
+                            className={
+                              'personnellevel ' +
+                              level.value.toLowerCase() +
+                              (a?.level === level.value ? ' selected' : '')
+                            }
+                            onClick={() => chef(area.id, { level: a?.level === level.value ? '' : level.value })}
+                          >
+                            {level.label}
+                          </button>
+                        ))}
+                      </div>
+                      <label>
+                        Kommentar
+                        <textarea
+                          maxLength={3000}
+                          rows={2}
+                          disabled={disabled}
+                          value={a?.comment || ''}
+                          onChange={e => chef(area.id, { comment: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                  </SmoothDisclosure>
+                </div>
+              );
+            })}
+          </section>
+        ))}
       </div>
     </section>
   );
@@ -423,17 +423,17 @@ export function AnnualChefPrint({ snapshot }: { snapshot: AnnualSnapshot | null 
   return (
     <section className="personnelprintsection">
       <h2>{snapshot?.groups ? 'Obligatoriska ämnen' : snapshot?.chefTitle || 'Ämnen till chef'}</h2>
+      {data.news && (
+        <p className="personnelprintdetail">
+          <strong>Nyheter och uppdateringar:</strong> {data.news}
+        </p>
+      )}
       {groups.map(group => (
         <div key={group.id}>
           {snapshot?.groups && <h3 className="annualprintsubtitle">{group.title}</h3>}
           {group.rows.length ? group.rows.map(moment) : <p className="printempty">Inga moment.</p>}
         </div>
       ))}
-      {data.news && (
-        <p className="personnelprintdetail">
-          <strong>Nyheter och uppdateringar:</strong> {data.news}
-        </p>
-      )}
     </section>
   );
 }

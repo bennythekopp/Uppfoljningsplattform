@@ -396,10 +396,11 @@ const call = async (mod, method, url, body) => {
   const subheadings = buildReport(job.payload)
     .blocks.filter(b => b.type === 'subheading')
     .map(b => b.text);
-  assert.ok(
-    subheadings.includes('Ämnen till chef') && subheadings.includes('Operativa moment'),
-    'every category of the base',
-  );
+  // The base holds only Ämnen till chef; the other operational categories belong to the Operativ scenario.
+  assert.ok(subheadings.includes('Ämnen till chef'), 'Ämnen till chef in the base');
+  assert.ok(!subheadings.includes('Operativa moment'), 'operational moments are not in the base');
+  const firstBase = buildReport(job.payload).blocks.slice(1, 3);
+  assert.equal(firstBase[0].label, 'Nyheter och uppdateringar', 'news on top of the base');
   const header = buildReport(job.payload).headerLines;
   assert.deepEqual(
     header.map(l => l.label),
@@ -445,12 +446,110 @@ const call = async (mod, method, url, body) => {
   });
   assert.equal(op.status, 200, JSON.stringify(op.body));
   assert.equal(op.body.annualSnapshot.data.news, 'Ny TDOK');
-  assert.ok(op.body.annualSnapshot.groups.length >= 2, 'the copy holds every mandatory category');
+  assert.deepEqual(
+    op.body.annualSnapshot.groups.map(g => g.id),
+    ['op-category-chef'],
+    'the copy holds only Ämnen till chef',
+  );
   const opReport = buildReport({ kind: 'Operativ', name: 'Per Personal', protocol: op.body }),
     opHeadings = opReport.blocks.filter(b => b.type === 'heading').map(b => b.text);
-  assert.equal(opHeadings[0], 'Obligatoriska ämnen');
-  assert.ok(!opHeadings.includes('Nyheter och provresultat'));
+  assert.deepEqual(opHeadings, ['Obligatoriska ämnen', 'Operativ']);
+  assert.ok(opReport.blocks.some(b => b.type === 'detail' && b.label === 'Operativ sträcka' && b.text === 'Boden'));
   assert.equal(opReport.headerLines.length, 3);
+  // In the backup Operativ is printed first among the year's assessments.
+  const opJob = buildJobs(await snapshot(client), new Date().toISOString()).find(
+    j => j.kind === 'protocol' && j.path.endsWith('Per Personal_Scenario 2_' + Y.slice(2) + '0301'),
+  );
+  assert.deepEqual(
+    buildReport(opJob.payload)
+      .blocks.filter(b => b.type === 'heading')
+      .map(b => b.text),
+    ['Obligatoriska ämnen', 'Operativ', 'Scenario 1', 'Scenario 2'],
+  );
+  // A level-assessed scenario: one overall level per moment with its delmoment as a checklist.
+  const levelScenario = await call(scenariosAPI, 'POST', '/api/personnel/scenarios', {
+    title: 'Helhet',
+    description: '',
+    passingScore: 0,
+    assessment: 'level',
+  });
+  assert.equal(levelScenario.status, 200, JSON.stringify(levelScenario.body));
+  assert.equal(
+    (
+      await call(simAPI, 'POST', '/api/personnel/simulator-moments', {
+        title: 'Växling',
+        description: '',
+        scenarioId: levelScenario.body.id,
+        children: [
+          { title: 'Kontrollerar', description: '', maxScore: 0 },
+          { title: 'Meddelar', description: '', maxScore: 0 },
+        ],
+      })
+    ).status,
+    200,
+  );
+  const levelTemplate = (await call(momentsAPI, 'GET', '/api/personnel/moments')).body.template;
+  assert.equal(levelTemplate.scenarios.find(x => x.id === levelScenario.body.id).assessment, 'level');
+  const levelSection = levelTemplate.simulator.find(x => x.scenarioId === levelScenario.body.id),
+    levelKind = 'scenario:' + levelScenario.body.id;
+  const levelForm = answers => ({
+    personId: 'staff',
+    kind: levelKind,
+    followupDate: date,
+    responsible: 'Erik Nilsson',
+    detail: 'Script C',
+    summary: '',
+    news: '',
+    localResult: '',
+    centralResult: '',
+    outcome: 'approved',
+    answers,
+  });
+  const goodAnswers = { [levelSection.id]: { level: 'Gul', comment: 'Sen', checked: [levelSection.rows[0].id] } };
+  const dl = await call(drafts, 'PUT', '/api/personnel/drafts', {
+    personId: 'staff',
+    kind: levelKind,
+    revision: 0,
+    form: levelForm(goodAnswers),
+  });
+  assert.equal(
+    (
+      await call(followups, 'POST', '/api/personnel/followups', {
+        ...levelForm({ [levelSection.id]: { level: 'Gul', checked: ['okänd'] } }),
+        draftRevision: dl.body.revision,
+      })
+    ).status,
+    400,
+    'unknown delmoment is rejected',
+  );
+  const levelSaved = await call(followups, 'POST', '/api/personnel/followups', {
+    ...levelForm(goodAnswers),
+    draftRevision: dl.body.revision,
+  });
+  assert.equal(levelSaved.status, 200, JSON.stringify(levelSaved.body));
+  assert.equal(levelSaved.body.templateSnapshot.scenario.assessment, 'level');
+  const levelReport = buildReport({ kind: 'Simulator', name: 'Per Personal', protocol: levelSaved.body });
+  assert.ok(!levelReport.blocks.some(b => b.label === 'Poäng'), 'no points for a level-assessed scenario');
+  const levelMoment = levelReport.blocks.find(b => b.type === 'moment' && b.title === 'Växling');
+  assert.equal(levelMoment.badge.text, 'Anmärkning finns');
+  assert.deepEqual(
+    levelMoment.checklist.map(c => c.checked),
+    [true, false],
+  );
+  // Operativ can be hidden from the list like any scenario.
+  const visibilityAPI = require(root + '/app/api/moment-visibility/route.ts');
+  assert.equal(
+    (
+      await call(visibilityAPI, 'POST', '/api/moment-visibility', {
+        area: 'iu-scenario',
+        id: 'op',
+        hidden: true,
+        previousHidden: false,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await call(momentsAPI, 'GET', '/api/personnel/moments')).body.template.operativeHidden, true);
   // Hidden scenarios are marked so they are not offered for new assessments.
   const visibility = require(root + '/app/api/moment-visibility/route.ts');
   assert.equal(
@@ -544,7 +643,7 @@ const call = async (mod, method, url, body) => {
   assert.equal(dates.addMonths('2026-11-30', 3), '2027-02-28');
   assert.equal(dates.iuReminder('Ny Person', [{ date: '2026-11-30' }]).due, '2027-02-28T23:59');
   console.log(
-    'PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF, IU 4-mån reminder on move to Personal, Operativ with shared base, hidden scenarios.',
+    'PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF, IU 4-mån reminder on move to Personal, Operativ as a scenario with the shared base, level-assessed scenarios, hidden scenarios and Operativ.',
   );
   await engine.close();
 })().catch(e => {

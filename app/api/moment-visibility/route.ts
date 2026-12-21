@@ -44,7 +44,10 @@ async function change(req: Request) {
           .bind(id)
           .first();
       else if (area === 'iu-scenario')
-        found = await db.prepare('SELECT id FROM iu_scenarios WHERE id=? AND deleted_at IS NULL').bind(id).first();
+        // 'op' is the Operativ scenario (the operational categories), listed with the scenarios.
+        found =
+          id === 'op' ||
+          (await db.prepare('SELECT id FROM iu_scenarios WHERE id=? AND deleted_at IS NULL').bind(id).first());
       else if (area === 'kp')
         found = await db.prepare('SELECT id FROM kp_moments WHERE id=? AND deleted_at IS NULL').bind(id).first();
       else

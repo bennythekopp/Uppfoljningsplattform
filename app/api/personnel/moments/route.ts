@@ -2,7 +2,13 @@ import { secureApi } from '../../../api-security';
 import { auditMutation } from '../../../activity-log';
 import { db } from '../../../database';
 import { currentUser, error } from '../../../auth';
-import { loadIUMoments, loadSimulatorGroups, loadOperationalCategories, loadScenarios } from '../../../iu-data';
+import {
+  loadIUMoments,
+  loadSimulatorGroups,
+  loadOperationalCategories,
+  loadScenarios,
+  operativeHidden,
+} from '../../../iu-data';
 import { buildIUTemplate } from '../../../iu-types';
 export const dynamic = 'force-dynamic';
 const permitted = (role: string) => ['Administratör', 'Instruktör'].includes(role);
@@ -19,7 +25,10 @@ async function GETEndpoint() {
       simulatorGroups,
       operationalCategories,
       scenarios,
-      template: buildIUTemplate(moments, simulatorGroups, operationalCategories, scenarios),
+      template: {
+        ...buildIUTemplate(moments, simulatorGroups, operationalCategories, scenarios),
+        operativeHidden: await operativeHidden(),
+      },
     });
   } catch {
     return error('Kunde inte läsa IU-moment', 503);

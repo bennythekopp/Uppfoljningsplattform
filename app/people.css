@@ -1887,3 +1887,15 @@
   margin: 0;
   color: var(--ui-muted, #555);
 }
+.personnelbasefields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.personnelbasefields input[readonly] {
+  background: var(--ui-raised, #f3f3f3);
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .personnelbasefields {
+    grid-template-columns: 1fr 1fr;
+  }
+}

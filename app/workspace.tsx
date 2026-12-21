@@ -51,6 +51,7 @@ import SessionGuard from './session-guard';
 import IUMomentEditor from './iu-moment-editor';
 import SimulatorMomentEditor from './simulator-moment-editor';
 import type { IUTemplate, IUMoment, IUOperationalCategory, IUSimulatorGroup } from './iu-types';
+import { CHEF_CATEGORY_ID } from './iu-types';
 type PersonnelPerson = PersonnelStatusPerson;
 type InstructorCategory = Category | 'Operativ IU' | 'Simulator IU' | KPKind | 'Examen';
 const instructorCategories: InstructorCategory[] = [
@@ -1031,6 +1032,10 @@ export function AssessmentApp() {
   const studentOverview = tab === 'students';
   const personalContext = instructor && tab === 'personnel' && !selected;
   const iuKind = instructorCategory === 'Operativ IU' ? 'op' : 'simulator';
+  // Operational moments outside Ämnen till chef belong to the Operativ scenario.
+  const operativeMoments = iuMoments.filter(
+    m => m.kind === 'op' && m.operationalCategoryId !== CHEF_CATEGORY_ID && !m.hidden,
+  ).length;
   const iuEditing = instructorCategory === 'Operativ IU' || instructorCategory === 'Simulator IU';
   const addAssessmentMoment = () =>
     instructorCategory === 'Examen'
@@ -2166,9 +2171,9 @@ export function AssessmentApp() {
                                   {categoryLabel(c)}{' '}
                                   <span>
                                     {c === 'Operativ IU'
-                                      ? iuMoments.filter(m => m.kind === 'op').length
+                                      ? iuMoments.filter(m => m.kind === 'op').length - operativeMoments
                                       : c === 'Simulator IU'
-                                        ? simulatorGroups.length
+                                        ? simulatorGroups.length + operativeMoments
                                         : c === 'KP1' || c === 'KP2' || c === 'Examen'
                                           ? ''
                                           : allItems.filter(x => x.category === c).length}
@@ -2186,6 +2191,20 @@ export function AssessmentApp() {
                                 scenarios={iuTemplate?.scenarios || []}
                                 addSignal={iuAddSignal}
                                 onChanged={reloadIU}
+                                operative={{
+                                  hidden: !!iuTemplate?.operativeHidden,
+                                  count: operativeMoments,
+                                  editor: (
+                                    <IUMomentEditor
+                                      scope="operative"
+                                      categories={operationalCategories}
+                                      kind="op"
+                                      moments={iuMoments}
+                                      addSignal={iuAddSignal}
+                                      onChanged={reloadIU}
+                                    />
+                                  ),
+                                }}
                               />
                             ) : iuEditing ? (
                               <>
@@ -2193,14 +2212,15 @@ export function AssessmentApp() {
                                   <section className="personnelcard mandatorybase">
                                     <h3>Följer med alla bedömningar</h3>
                                     <p>
-                                      Kategorierna och momenten nedan visas överst i varje bedömning av personal,
-                                      tillsammans med Nyheter och uppdateringar och Provresultat (System H, System M och
-                                      Lokalt, med omprov). De bedöms en gång per år och skrivs ut överst i varje
-                                      protokoll. Lägg till egna kategorier och moment med knapparna.
+                                      Överst i varje bedömning av personal: Nyheter och provresultat (System H, System M
+                                      och Lokalt, med omprov) och Ämnen till chef nedan. De bedöms en gång per år och
+                                      skrivs ut överst i varje protokoll. Övriga operativa moment finns i scenariot
+                                      Operativ under Scenario/Moment.
                                     </p>
                                   </section>
                                 )}
                                 <IUMomentEditor
+                                  scope={iuKind === 'op' ? 'chef' : undefined}
                                   categories={operationalCategories}
                                   kind={iuKind}
                                   moments={iuMoments}

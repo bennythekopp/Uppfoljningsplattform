@@ -20,12 +20,21 @@ export type IUSimulatorGroup = {
   scenarioId?: string | null;
   children: IUMoment[];
 };
+export type ScenarioAssessment = 'score' | 'level';
+export const scenarioAssessmentLabels: Record<ScenarioAssessment, string> = {
+  score: 'Poäng per delmoment',
+  level: 'Utan anmärkning, Anmärkning finns eller Komplettering krävs',
+};
+/** Level-assessed scenarios grade each moment as a whole; its sub-moments are a checklist. */
+export const levelAssessed = (template: IUTemplate | undefined) => template?.scenario?.assessment === 'level';
 export type IUScenario = {
   id: string;
   title: string;
   description: string;
   passingScore: number;
   position: number;
+  /** 'score': points per sub-moment. 'level': Utan anmärkning / Anmärkning finns / Komplettering krävs per moment. */
+  assessment?: ScenarioAssessment;
   /** Hidden scenarios are not offered when a new assessment is made. */
   hidden?: boolean;
 };
@@ -41,7 +50,9 @@ export type IUTemplate = {
   passingScore: number;
   operationalCategories?: IUOperationalCategory[];
   scenarios?: IUScenario[];
-  scenario?: { id: string; title: string };
+  /** The Operativ scenario is hidden from new assessments. */
+  operativeHidden?: boolean;
+  scenario?: { id: string; title: string; assessment?: ScenarioAssessment };
 };
 export function buildIUTemplate(
   moments: IUMoment[],
@@ -155,7 +166,7 @@ export function scenarioTemplate(template: IUTemplate, scenario: IUScenario): IU
     simulator: template.simulator.filter(s => s.scenarioId === scenario.id),
     passingScore: scenario.passingScore,
     scenarios: undefined,
-    scenario: { id: scenario.id, title: scenario.title },
+    scenario: { id: scenario.id, title: scenario.title, assessment: scenario.assessment || 'score' },
   };
 }
 /** Områden till chef: the operational areas in the chef category (or the legacy chef section). */
@@ -167,9 +178,10 @@ export function chefAreas(template: IUTemplate): IUArea[] {
 export function chefTitle(template: IUTemplate) {
   return template.operationalCategories?.find(c => c.id === CHEF_CATEGORY_ID)?.title || 'Ämnen till chef';
 }
-/** Obligatoriska ämnen: every operational category and moment, the shared base of all staff assessments. */
+/** Obligatoriska ämnen: Ämnen till chef (with news and test results), the shared base of all staff assessments.
+    The other operational categories belong to the Operativ scenario. */
 export function mandatoryGroups(template: IUTemplate) {
-  return operationalGroups(template);
+  return [{ id: CHEF_CATEGORY_ID, title: chefTitle(template), rows: chefAreas(template) }];
 }
 export function mandatoryAreas(template: IUTemplate): IUArea[] {
   return mandatoryGroups(template).flatMap(g => g.rows);
