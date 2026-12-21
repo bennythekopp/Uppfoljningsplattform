@@ -50,7 +50,6 @@ const tableNames = [
   'personnel_followup_drafts',
   'personnel_annual_reviews',
   'personnel_student_archives',
-  'backup_protocol_history',
 ] as const;
 const groups: Record<string, string> = {
   task: 'tasks',
@@ -184,8 +183,6 @@ export function buildJobs(s: Record<string, any[]>, stamp: string): BackupJob[] 
       ].map(k => [k, s[k]]),
     ),
   });
-  for (const h of s.backup_protocol_history)
-    if (!people.has(h.person_id)) people.set(h.person_id, { id: h.person_id, name: h.person_name });
   const folderFor = (id: string) => {
     const student = s.students.find(p => p.id === id && !p.moved_at),
       staff = s.personnel.find(p => p.id === id && !p.moved_at);
@@ -332,19 +329,6 @@ export function buildJobs(s: Record<string, any[]>, stamp: string): BackupJob[] 
     if (a.saved_data)
       report(a.student_id, 'Examen', { kind: 'Examen', name: nameOf(a.student_id), protocol: a.saved_data });
     if (a.is_draft) add(folderFor(a.student_id) + '/Pågående/Examen.json', 'json', a.data);
-  }
-  for (const h of [...s.backup_protocol_history].sort(
-    (a, b) => Number(a.created_at) - Number(b.created_at) || String(a.id).localeCompare(String(b.id)),
-  )) {
-    if (!['KP1', 'KP2', 'Examen', 'Operativ', 'Simulator', 'Elevbedömning'].includes(h.kind)) continue;
-    const kind = h.kind as ReportKind;
-    report(
-      h.person_id,
-      kind + '/Historik',
-      kind === 'Operativ' || kind === 'Simulator'
-        ? followupInput(h.person_id, kind, h.payload)
-        : { kind, name: h.person_name || nameOf(h.person_id), protocol: h.payload },
-    );
   }
   for (const a of [...s.personnel_student_archives].sort(
     (x, y) => Number(x.event_at) - Number(y.event_at) || String(x.id).localeCompare(String(y.id)),

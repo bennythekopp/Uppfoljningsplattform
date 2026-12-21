@@ -4,6 +4,11 @@ Nyast först. Detaljerade anvisningar för äldre versioner ligger kvar i [docs/
 
 ## December 2026
 
+- **Notiser läses när rutan öppnas.** Alla notiser markeras som lästa när notisrutan öppnas, och knappen Läs alla är borttagen. De nya notiserna är markerade så länge rutan är öppen.
+- **Säkerhetskopian utan ändringshistorik.** Varje sparad ändring av en bedömning blir inte längre en egen fil under Historik. Kopian innehåller den aktuella bedömningen per elev och personal, liksom elevhistoriken från flytt till Personal. Ändringar sparas inte heller längre i den separata historiktabellen.
+- **Grundschemats inplacering visas från startveckan.** Översikten Inplacering visar turer först från veckan då schemat startar, i stället för att räkna mönstret bakåt över hela året.
+- **Ikon utan bakgrund** för den installerade appen och skrivbordsgenvägen i Windows.
+- **Borttagna användare försvinner ur planeringen.** Tas en användare bort, eller får en annan roll än Administratör/Instruktör, döljs personens kolumn i Planering från och med innevarande år. Tidigare år och all planering finns kvar, och kolumnen kommer tillbaka om personen blir instruktör igen. Migrering 0055 döljer kolumner för redan borttagna användare.
 - **Databasstatus.** Administratörsverktyg visar databasversion och väntande migreringar. Testversioner visar om de har en egen databaskopia. Migrering 0054.
 - **Automatiska kontroller.** GitHub Actions kör typkontroll, alla tester och bygget på varje pull request. `npm test` kör alla tester.
 - **Trasiga tester lagade.** Rättat: Excel-exporten av planeringen skrev in radbrytningar mitt i cellvärden.

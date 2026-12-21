@@ -42,7 +42,7 @@ Gör en ny deploy i Netlify efter att variablerna sparats. Kontrollera att schem
 
 Den första kopian till den nya anslutningen kopierar hela det valda innehållet även om läget Endast uppdaterade filer används. Oförändrade filer i senare ändringskopior hänvisar till tidigare daterade mappar. Radera därför inte äldre mappar som dessa kopior hänvisar till. Byte/återanslutning skapar en ny mapp och startar en ny kopieringskedja.
 
-Samma exportstruktur behålls: separata modulmappar, planering som Excel, separata personmappar för elever/personal och bedömningshistorik. Filerna nås direkt via Drive även om Netlify-sidan inte fungerar. Detta är läsbara innehållsexporter, inte en fullständig databas-/serveravbildning med lösenord och sessioner. Befintliga kopior ligger kvar vid frånkoppling.
+Samma exportstruktur behålls: separata modulmappar, planering som Excel, separata personmappar för elever/personal med den aktuella bedömningen och elevhistoriken från flytt till Personal. Filerna nås direkt via Drive även om Netlify-sidan inte fungerar. Detta är läsbara innehållsexporter, inte en fullständig databas-/serveravbildning med lösenord och sessioner. Befintliga kopior ligger kvar vid frånkoppling.
 
 ## Verifiering
 Automatiska tester använder lokal PostgreSQL-kompatibel testdatabas och simulerade Google-svar: administratörsbehörighet, PKCE, sessionsbundet engångs-state, krypterade token, förnyelse, kontobyte, frånkoppling samt exportkö och dokumentformat. Riktig Google-inloggning och schemalagd drift måste provköras efter konfigurationen ovan.

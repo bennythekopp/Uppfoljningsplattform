@@ -53,5 +53,6 @@ export const expectedMigrations=[
  "0051_remove_documents",
  "0052_iu_scenarios",
  "0053_remove_templates",
- "0054_schema_versions"
+ "0054_schema_versions",
+ "0055_hide_removed_planning_users"
 ] as const;
