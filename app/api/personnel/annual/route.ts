@@ -5,7 +5,7 @@ import { currentUser, error } from '../../../auth';
 import { loadIUTemplate } from '../../../iu-data';
 import { loadAnnual } from '../../../iu-followup-server';
 import { percentageValue } from '../../../followup-values';
-import { chefAreas, examKeys, type AnnualData } from '../../../iu-types';
+import { mandatoryAreas, examKeys, type AnnualData } from '../../../iu-types';
 export const dynamic = 'force-dynamic';
 const permitted = (role: string) => role === 'Administratör' || role === 'Instruktör';
 const validYear = (year: unknown): year is string => typeof year === 'string' && /^20\d\d$/.test(year);
@@ -92,7 +92,7 @@ async function PUTHandler(req: Request) {
           'Områden till chef eller provresultat har ändrats av någon annan. Ladda om sidan innan du fortsätter.',
           409,
         );
-      const chefIds = new Set(chefAreas(await loadIUTemplate(connection)).map(a => a.id));
+      const chefIds = new Set(mandatoryAreas(await loadIUTemplate(connection)).map(a => a.id));
       if (!validAnnual(data, chefIds, previous.data))
         return error('Kontrollera bedömningarna och att provresultat anges i procent mellan 0 och 100.', 400);
       const clean: AnnualData = {

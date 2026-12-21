@@ -65,6 +65,8 @@ const instructorCategories: InstructorCategory[] = [
 ];
 const studentUnderlag = instructorCategories.filter(c => c !== 'Operativ IU' && c !== 'Simulator IU');
 const personalUnderlag = instructorCategories.filter(c => c === 'Operativ IU' || c === 'Simulator IU');
+// Operativ IU is shown as Obligatoriska ämnen: the shared base of every staff assessment.
+const categoryLabel = (c: InstructorCategory) => (c === 'Operativ IU' ? 'Obligatoriska ämnen' : c);
 import {
   UserRoundPlus,
   UserRoundMinus,
@@ -1306,7 +1308,7 @@ export function AssessmentApp() {
                                     className={'studentnav ' + (instructorCategory === c ? 'selected' : '')}
                                     onClick={() => void navigate('instructor', c)}
                                   >
-                                    {c}
+                                    {categoryLabel(c)}
                                   </button>
                                 ))}
                               </div>
@@ -2159,7 +2161,7 @@ export function AssessmentApp() {
                                     setExpanded(null);
                                   }}
                                 >
-                                  {c}{' '}
+                                  {categoryLabel(c)}{' '}
                                   <span>
                                     {c === 'Operativ IU'
                                       ? iuMoments.filter(m => m.kind === 'op').length
@@ -2184,13 +2186,26 @@ export function AssessmentApp() {
                                 onChanged={reloadIU}
                               />
                             ) : iuEditing ? (
-                              <IUMomentEditor
-                                categories={operationalCategories}
-                                kind={iuKind}
-                                moments={iuMoments}
-                                addSignal={iuAddSignal}
-                                onChanged={reloadIU}
-                              />
+                              <>
+                                {iuKind === 'op' && (
+                                  <section className="personnelcard mandatorybase">
+                                    <h3>Följer med alla bedömningar</h3>
+                                    <p>
+                                      Kategorierna och momenten nedan visas överst i varje bedömning av personal,
+                                      tillsammans med Nyheter och uppdateringar och Provresultat (System H, System M och
+                                      Lokalt, med omprov). De bedöms en gång per år och skrivs ut överst i varje
+                                      protokoll. Lägg till egna kategorier och moment med knapparna.
+                                    </p>
+                                  </section>
+                                )}
+                                <IUMomentEditor
+                                  categories={operationalCategories}
+                                  kind={iuKind}
+                                  moments={iuMoments}
+                                  addSignal={iuAddSignal}
+                                  onChanged={reloadIU}
+                                />
+                              </>
                             ) : (
                               <>
                                 <SortableList

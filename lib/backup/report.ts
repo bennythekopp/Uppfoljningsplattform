@@ -4,6 +4,7 @@ import { examMomentGroups, examOutcomeLabel, type ExamSaved } from '../../app/ex
 import { examResultFields, normalizeExamResults } from '../../app/exam-results-values';
 import {
   operationalGroups,
+  operationalWithoutChef,
   examKeys,
   examLabels,
   normalizeAnnual,
@@ -227,7 +228,49 @@ function examReport(input: ReportInput): Report {
   };
 }
 const snapshotOf = (p: any) => (p?.templateSnapshot || p?.template_snapshot) as IUTemplate | undefined;
-/** From 2027: provresultat first, then every scenario protocol of the year, then Områden till chef with nyheter. */
+/** The shared base at the top: Obligatoriska ämnen by category, with Nyheter och uppdateringar. */
+function baseBlocks(annual: AnnualSnapshot | null | undefined): Block[] {
+  const data = normalizeAnnual(annual?.data),
+    // Older copies hold only the chef areas, without categories.
+    groups = annual?.groups || [{ id: 'chef', title: '', rows: annual?.chefAreas || [] }],
+    blocks: Block[] = [
+      {
+        type: 'heading',
+        text: annual?.groups ? 'Obligatoriska ämnen' : annual?.chefTitle || 'Ämnen till chef',
+        size: 15,
+      },
+    ];
+  if (!groups.some(g => g.rows.length)) blocks.push({ type: 'empty', text: 'Inga obligatoriska ämnen.' });
+  for (const group of groups) {
+    if (group.title && group.rows.length) blocks.push({ type: 'subheading', text: group.title });
+    for (const area of group.rows) {
+      const a = data.chef[area.id];
+      blocks.push({
+        type: 'moment',
+        compact: true,
+        title: area.title,
+        badge: { text: iuLabels[a?.level || ''] || 'Ej bedömd', tone: swedishTone(a?.level || '') },
+        comment: a?.comment || undefined,
+      });
+    }
+  }
+  if (data.news) blocks.push({ type: 'detail', label: 'Nyheter och uppdateringar', text: data.news });
+  return blocks;
+}
+/** Provresultat in the header: percentages only, green when passed and red when failed. */
+function examHeaderLines(annual: AnnualSnapshot | null | undefined): HeaderLine[] {
+  const data = normalizeAnnual(annual?.data);
+  return examKeys.map(k => ({
+    label: examLabels[k],
+    values: data.exams[k]
+      .filter(a => a.result)
+      .map(a => ({
+        text: formatPercentage(a.result),
+        tone: (a.outcome === 'approved' ? 'green' : a.outcome === 'failed' ? 'red' : '') as Tone,
+      })),
+  }));
+}
+/** Provresultat in the header, the shared base first, then every assessed scenario of the year. */
 function scenarioReport(input: ReportInput): Report {
   const main = input.protocol,
     date = String(main.followupDate ?? main.followup_date ?? ''),
@@ -239,8 +282,8 @@ function scenarioReport(input: ReportInput): Report {
       return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
     });
   const annual = (main.annualSnapshot ?? main.annual_snapshot) as AnnualSnapshot | null | undefined,
-    data = normalizeAnnual(annual?.data),
-    blocks: Block[] = [];
+    headerLines = examHeaderLines(annual),
+    blocks: Block[] = baseBlocks(annual);
   for (const p of protocols) {
     const t = snapshotOf(p)!,
       answers = p.answers || {},
@@ -279,28 +322,6 @@ function scenarioReport(input: ReportInput): Report {
       }
     }
   }
-  blocks.push({ type: 'heading', text: 'Områden till chef', size: 15 });
-  if (!annual?.chefAreas?.length) blocks.push({ type: 'empty', text: 'Inga områden till chef.' });
-  for (const area of annual?.chefAreas || []) {
-    const a = data.chef[area.id];
-    blocks.push({
-      type: 'moment',
-      compact: true,
-      title: area.title,
-      badge: { text: iuLabels[a?.level || ''] || 'Ej bedömd', tone: swedishTone(a?.level || '') },
-      comment: a?.comment || undefined,
-    });
-  }
-  if (data.news) blocks.push({ type: 'detail', label: 'Nyheter och uppdateringar', text: data.news });
-  const headerLines = examKeys.map(k => ({
-    label: examLabels[k],
-    values: data.exams[k]
-      .filter(a => a.result)
-      .map(a => ({
-        text: formatPercentage(a.result),
-        tone: (a.outcome === 'approved' ? 'green' : a.outcome === 'failed' ? 'red' : '') as Tone,
-      })),
-  }));
   return {
     headerLines,
     kicker: 'TC BODEN · INDIVIDUELL UPPFÖLJNING',
@@ -333,7 +354,10 @@ function followupReport(input: ReportInput): Report {
   const t = (raw.templateSnapshot ||
       raw.template_snapshot || { op: [], chef: [], simulator: [], passingScore: 40 }) as IUTemplate,
     template = { ...t, op: t.op || [], chef: t.chef || [], simulator: t.simulator || [] };
-  const blocks: Block[] = [];
+  // New Operativ protocols carry the shared base; older ones have their own chef areas and news.
+  const annual = (raw.annualSnapshot ?? raw.annual_snapshot) as AnnualSnapshot | null | undefined,
+    base = operational && !!annual;
+  const blocks: Block[] = base ? baseBlocks(annual) : [];
   if (r.detail)
     blocks.push({
       type: 'detail',
@@ -342,7 +366,7 @@ function followupReport(input: ReportInput): Report {
     });
   if (operational) {
     if (r.summary) blocks.push({ type: 'textbox', title: 'Om passet', text: r.summary });
-    for (const group of operationalGroups(template)) {
+    for (const group of operationalGroups(base ? operationalWithoutChef(template) : template)) {
       blocks.push({ type: 'heading', text: group.title, size: 15 });
       for (const area of group.rows) {
         const a = r.answers[area.id];
@@ -355,23 +379,25 @@ function followupReport(input: ReportInput): Report {
         });
       }
     }
-    blocks.push({ type: 'heading', text: 'Nyheter och provresultat', size: 15 });
-    if (r.news) blocks.push({ type: 'detail', label: 'Nyheter och uppdateringar', text: r.news });
-    if (r.localResult)
-      blocks.push({ type: 'detail', label: 'Lokalt provresultat', text: formatPercentage(r.localResult) });
-    if (r.centralResult)
-      blocks.push({ type: 'detail', label: 'Centralt provresultat', text: formatPercentage(r.centralResult) });
-    blocks.push({
-      type: 'badges',
-      items: [
-        {
-          label: 'Simulator',
-          badge: input.simulator
-            ? { text: outcomeLabel(input.simulator.outcome), tone: outcomeTone(input.simulator.outcome) }
-            : { text: 'Ej bedömd', tone: '' },
-        },
-      ],
-    });
+    if (!base) {
+      blocks.push({ type: 'heading', text: 'Nyheter och provresultat', size: 15 });
+      if (r.news) blocks.push({ type: 'detail', label: 'Nyheter och uppdateringar', text: r.news });
+      if (r.localResult)
+        blocks.push({ type: 'detail', label: 'Lokalt provresultat', text: formatPercentage(r.localResult) });
+      if (r.centralResult)
+        blocks.push({ type: 'detail', label: 'Centralt provresultat', text: formatPercentage(r.centralResult) });
+      blocks.push({
+        type: 'badges',
+        items: [
+          {
+            label: 'Simulator',
+            badge: input.simulator
+              ? { text: outcomeLabel(input.simulator.outcome), tone: outcomeTone(input.simulator.outcome) }
+              : { text: 'Ej bedömd', tone: '' },
+          },
+        ],
+      });
+    }
   } else {
     const rows = template.simulator.flatMap(s => s.rows || []),
       total = rows.reduce((sum, row) => sum + (Number(row.max) || 0), 0),
@@ -396,6 +422,7 @@ function followupReport(input: ReportInput): Report {
     }
   }
   return {
+    ...(base ? { headerLines: examHeaderLines(annual) } : {}),
     kicker: 'TC BODEN · INDIVIDUELL UPPFÖLJNING',
     name: input.name,
     subtitle:

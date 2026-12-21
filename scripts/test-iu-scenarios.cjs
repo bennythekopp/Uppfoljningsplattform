@@ -306,7 +306,10 @@ const call = async (mod, method, url, body) => {
   assert.equal(saved.body.templateSnapshot.scenario.title, 'Scenario 2');
   assert.equal(saved.body.templateSnapshot.simulator.length, 1);
   assert.equal(saved.body.annualSnapshot.data.news, 'Ny TDOK');
-  assert.equal(saved.body.annualSnapshot.chefAreas.length, chef.length);
+  assert.equal(
+    saved.body.annualSnapshot.chefAreas.length,
+    require(root + '/app/iu-types.ts').mandatoryAreas(moments.template).length,
+  );
   const fetched = (await call(followups, 'GET', '/api/personnel/followups?personId=staff')).body;
   assert.equal(fetched[0].kind, kind);
   assert.equal(fetched[0].annualSnapshot.data.exams.systemH.length, 2);
@@ -388,7 +391,15 @@ const call = async (mod, method, url, body) => {
     headings = buildReport(job.payload)
       .blocks.filter(b => b.type === 'heading')
       .map(b => b.text);
-  assert.deepEqual(headings, ['Scenario 1', 'Scenario 2', 'Områden till chef']);
+  // The shared base (Obligatoriska ämnen with news) comes first, then each assessed scenario.
+  assert.deepEqual(headings, ['Obligatoriska ämnen', 'Scenario 1', 'Scenario 2']);
+  const subheadings = buildReport(job.payload)
+    .blocks.filter(b => b.type === 'subheading')
+    .map(b => b.text);
+  assert.ok(
+    subheadings.includes('Ämnen till chef') && subheadings.includes('Operativa moment'),
+    'every category of the base',
+  );
   const header = buildReport(job.payload).headerLines;
   assert.deepEqual(
     header.map(l => l.label),
@@ -398,6 +409,64 @@ const call = async (mod, method, url, body) => {
     { text: '55 %', tone: 'red' },
     { text: '92,5 %', tone: 'green' },
   ]);
+  // A new Operativ protocol carries the shared base and leaves out its own chef areas.
+  const opRows = moments.template.op.filter(a => a.categoryId !== 'op-category-chef');
+  const dOp = await call(drafts, 'PUT', '/api/personnel/drafts', {
+    personId: 'staff',
+    kind: 'op',
+    revision: 0,
+    form: {
+      personId: 'staff',
+      kind: 'op',
+      followupDate: date,
+      responsible: 'Erik Nilsson',
+      detail: 'Boden',
+      summary: '',
+      news: '',
+      localResult: '',
+      centralResult: '',
+      outcome: '',
+      answers: { [opRows[0].id]: { level: 'Grön' } },
+    },
+  });
+  const op = await call(followups, 'POST', '/api/personnel/followups', {
+    personId: 'staff',
+    kind: 'op',
+    followupDate: date,
+    responsible: 'Erik Nilsson',
+    detail: 'Boden',
+    summary: '',
+    news: '',
+    localResult: '',
+    centralResult: '',
+    outcome: 'approved',
+    answers: { [opRows[0].id]: { level: 'Grön' } },
+    draftRevision: dOp.body.revision,
+  });
+  assert.equal(op.status, 200, JSON.stringify(op.body));
+  assert.equal(op.body.annualSnapshot.data.news, 'Ny TDOK');
+  assert.ok(op.body.annualSnapshot.groups.length >= 2, 'the copy holds every mandatory category');
+  const opReport = buildReport({ kind: 'Operativ', name: 'Per Personal', protocol: op.body }),
+    opHeadings = opReport.blocks.filter(b => b.type === 'heading').map(b => b.text);
+  assert.equal(opHeadings[0], 'Obligatoriska ämnen');
+  assert.ok(!opHeadings.includes('Nyheter och provresultat'));
+  assert.equal(opReport.headerLines.length, 3);
+  // Hidden scenarios are marked so they are not offered for new assessments.
+  const visibility = require(root + '/app/api/moment-visibility/route.ts');
+  assert.equal(
+    (
+      await call(visibility, 'POST', '/api/moment-visibility', {
+        area: 'iu-scenario',
+        id: 'scenario-2',
+        hidden: true,
+        previousHidden: false,
+      })
+    ).status,
+    200,
+  );
+  const afterHide = (await call(momentsAPI, 'GET', '/api/personnel/moments')).body.template.scenarios;
+  assert.equal(afterHide.find(x => x.id === 'scenario-2').hidden, true);
+  assert.equal(afterHide.find(x => x.id === 'scenario-1').hidden, false);
   const combined = await reportPdf(job.payload);
   if (process.env.QA_EXPORT_DIR) fs.writeFileSync(path.join(process.env.QA_EXPORT_DIR, 'combined.pdf'), combined);
   if (process.env.QA_EXPORT_DIR) {
@@ -475,7 +544,7 @@ const call = async (mod, method, url, body) => {
   assert.equal(dates.addMonths('2026-11-30', 3), '2027-02-28');
   assert.equal(dates.iuReminder('Ny Person', [{ date: '2026-11-30' }]).due, '2027-02-28T23:59');
   console.log(
-    'PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF, IU 4-mån reminder on move to Personal.',
+    'PASS IU scenarios: rerunnable migration, scenario CRUD and permissions, moments per scenario, shared chef areas/news/exams with retakes and revisions, per-scenario drafts/protocols with own pass mark and shared snapshot, status per scenario, legacy simulator unchanged, backup PDF, IU 4-mån reminder on move to Personal, Operativ with shared base, hidden scenarios.',
   );
   await engine.close();
 })().catch(e => {

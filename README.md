@@ -9,8 +9,8 @@ Vad som har ändrats och när står i [CHANGELOG.md](CHANGELOG.md).
 | Del | Vad den gör |
 |---|---|
 | **Elever** | Bedömning av moment (System E2, System M, Övrigt), KP1, KP2 och Examen. Utskrift och PDF i samma format som säkerhetskopian. |
-| **Personal** | Individuell uppföljning. Till och med 2026 med flikarna Operativ och Simulator. Från 1 januari 2027 ett simulatorprotokoll per scenario, med egen godkäntgräns, samt en gemensam del per år: Områden till chef, nyheter och prov (System H, System M, Lokalt, med omprov). |
-| **Bedömningsunderlag** | Redigering av moment för elever och personal. Under Simulator IU hanteras scenarierna. |
+| **Personal** | Individuell uppföljning. En rullista med scenarierna; varje scenario är ett eget simulatorprotokoll med egen godkäntgräns. Överst i varje bedömning finns **Obligatoriska ämnen**, som är gemensamma för alla bedömningar under året: alla kategorier och moment under Bedömningsunderlag › Obligatoriska ämnen (bl.a. Ämnen till chef), nyheter och prov (System H, System M, Lokalt, med omprov). Utskriften samlar alla bedömda scenarier i en PDF med de obligatoriska ämnena överst. |
+| **Bedömningsunderlag** | Redigering av moment för elever och personal. För personal: **Obligatoriska ämnen** (egna kategorier och moment, gemensamma för alla bedömningar) och **Simulator IU** med scenarierna, som kan döljas så att de inte erbjuds vid nya bedömningar. |
 | **Instruktörspanel** | Översikt, Planering, Anslagstavla, Anteckningar, Att göra, Grundschema, Introduktion och Påminnelser. |
 | **Planeringsappen** | Installerbar mobilvy av planeringen på `/planering-app`, se [docs/planering-app.md](docs/planering-app.md). |
 | **Administratörsverktyg** | Användare, rollförhandsvisning, modulåtkomst, databasstatus, aktivitetslogg, notiser, planeringsinställningar och säkerhetskopiering. |

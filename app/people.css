@@ -1869,3 +1869,21 @@
 .scenarioeditorhead .secondary {
   min-height: 44px;
 }
+.annualtitle {
+  margin: 0 0 4px;
+}
+.iuassessmentcategory > .annualexams {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+.mandatorybase {
+  margin-bottom: 16px;
+}
+.mandatorybase h3 {
+  margin: 0 0 6px;
+}
+.mandatorybase p {
+  margin: 0;
+  color: var(--ui-muted, #555);
+}

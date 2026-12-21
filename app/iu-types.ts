@@ -20,7 +20,15 @@ export type IUSimulatorGroup = {
   scenarioId?: string | null;
   children: IUMoment[];
 };
-export type IUScenario = { id: string; title: string; description: string; passingScore: number; position: number };
+export type IUScenario = {
+  id: string;
+  title: string;
+  description: string;
+  passingScore: number;
+  position: number;
+  /** Hidden scenarios are not offered when a new assessment is made. */
+  hidden?: boolean;
+};
 export type IUOperationalCategory = { id: string; title: string; position: number };
 export type IUArea = { id: string; title: string; description: string; categoryId?: string | null };
 export type IUSimRow = IUArea & { max: number };
@@ -129,6 +137,7 @@ export function visibleIUTemplate(snapshot: IUTemplate, current: IUTemplate): IU
    och en gemensam årlig del med områden till chef, nyheter och prov. */
 export const IU_SCENARIO_YEAR = '2027';
 export const CHEF_CATEGORY_ID = 'op-category-chef';
+/** From 2027 a person is complete when every visible scenario is approved (before that: Operativ and Simulator). */
 export function scenarioModelActive(year: string) {
   return year >= IU_SCENARIO_YEAR || process.env.NEXT_PUBLIC_IU_2027_PREVIEW === '1';
 }
@@ -154,6 +163,22 @@ export function chefAreas(template: IUTemplate): IUArea[] {
   if (!template.operationalCategories) return template.chef;
   return [...template.op, ...template.chef].filter(area => area.categoryId === CHEF_CATEGORY_ID);
 }
+/** The heading of the chef areas, as the category is named under Bedömningsunderlag. */
+export function chefTitle(template: IUTemplate) {
+  return template.operationalCategories?.find(c => c.id === CHEF_CATEGORY_ID)?.title || 'Ämnen till chef';
+}
+/** Obligatoriska ämnen: every operational category and moment, the shared base of all staff assessments. */
+export function mandatoryGroups(template: IUTemplate) {
+  return operationalGroups(template);
+}
+export function mandatoryAreas(template: IUTemplate): IUArea[] {
+  return mandatoryGroups(template).flatMap(g => g.rows);
+}
+/** Operativ without the chef areas: those, news and test results are the shared base of every assessment. */
+export function operationalWithoutChef(template: IUTemplate): IUTemplate {
+  if (!template.operationalCategories) return { ...template, chef: [] };
+  return { ...template, op: template.op.filter(a => a.categoryId !== CHEF_CATEGORY_ID), chef: [] };
+}
 export const examKeys = ['systemH', 'systemM', 'local'] as const;
 export type ExamKey = (typeof examKeys)[number];
 export const examLabels: Record<ExamKey, string> = { systemH: 'System H', systemM: 'System M', local: 'Lokalt' };
@@ -163,7 +188,15 @@ export type AnnualData = {
   news: string;
   exams: Record<ExamKey, ExamAttempt[]>;
 };
-export type AnnualSnapshot = { year: string; data: AnnualData; chefAreas: IUArea[] };
+export type AnnualSnapshot = {
+  year: string;
+  data: AnnualData;
+  /** Every mandatory subject (Obligatoriska ämnen); older copies hold only the chef areas. */
+  chefAreas: IUArea[];
+  chefTitle?: string;
+  /** The subjects grouped by category, as under Bedömningsunderlag. */
+  groups?: { id: string; title: string; rows: IUArea[] }[];
+};
 export const emptyAnnual = (): AnnualData => ({ chef: {}, news: '', exams: { systemH: [], systemM: [], local: [] } });
 export function normalizeAnnual(value: any): AnnualData {
   const base = emptyAnnual();

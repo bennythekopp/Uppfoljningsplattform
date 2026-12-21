@@ -173,6 +173,7 @@ export default function SimulatorMomentEditor({
               {sections.map(section => (
                 <option key={keyOf(section)} value={keyOf(section)}>
                   {section.scenario?.title || 'Utan scenario'} ({section.rows.length} moment)
+                  {section.scenario?.hidden ? ' · dold' : ''}
                 </option>
               ))}
             </select>
@@ -194,10 +195,14 @@ export default function SimulatorMomentEditor({
         <section className="scenarioeditorsection" key={scenario?.id || 'none'}>
           <div className="scenarioeditortitle">
             <div>
-              <h3>{scenario?.title || 'Utan scenario'}</h3>
+              <h3>
+                {scenario?.title || 'Utan scenario'}
+                {scenario && <HiddenMomentBadge hidden={scenario.hidden} />}
+              </h3>
               {scenario ? (
                 <small>
                   Godkäntgräns {scenario.passingScore} av {maxOf(rows)} poäng · {rows.length} moment
+                  {scenario.hidden && ' · Visas inte när man gör en bedömning'}
                 </small>
               ) : (
                 <small>Välj scenario för momenten nedan.</small>
@@ -216,6 +221,14 @@ export default function SimulatorMomentEditor({
                 >
                   <Plus size={16} /> Moment
                 </button>
+                <MomentVisibilityButton
+                  area="iu-scenario"
+                  id={scenario.id}
+                  title={scenario.title}
+                  hidden={scenario.hidden}
+                  disabled={busy}
+                  onChanged={onChanged}
+                />
                 <button
                   type="button"
                   className="editicon"

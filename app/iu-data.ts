@@ -62,7 +62,11 @@ export async function loadScenarios(connection = db, includeDeleted = false) {
         ' ORDER BY position,id',
     )
     .all<IUScenario>();
-  return results.map(s => ({ ...s, passingScore: Number(s.passingScore), position: Number(s.position) }));
+  return withMomentVisibility(
+    'iu-scenario',
+    results.map(s => ({ ...s, passingScore: Number(s.passingScore), position: Number(s.position) })),
+    connection,
+  );
 }
 export async function loadIUTemplate(connection = db) {
   const moments = await loadIUMoments(connection);
