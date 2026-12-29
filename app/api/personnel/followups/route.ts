@@ -88,12 +88,13 @@ async function POSTHandler(req: Request) {
       const previous = id
         ? await db
             .prepare(
-              'SELECT responsible,local_result AS localResult,central_result AS centralResult,template_snapshot AS templateSnapshot FROM personnel_followups WHERE id=? AND personnel_id=? AND kind=?',
+              'SELECT responsible,local_result AS localResult,central_result AS centralResult,template_snapshot AS templateSnapshot,annual_snapshot IS NOT NULL AS hasAnnual FROM personnel_followups WHERE id=? AND personnel_id=? AND kind=?',
             )
             .bind(id, personId, kind)
             .first<{
               responsible: string;
               localResult: string;
+              hasAnnual?: boolean;
               centralResult: string;
               templateSnapshot: IUTemplate | null;
             }>()
@@ -102,7 +103,12 @@ async function POSTHandler(req: Request) {
       const templateSnapshot =
         previous?.templateSnapshot || draft?.form?.templateSnapshot || (await followupTemplate(db, kind));
       if (!templateSnapshot) return error('Scenariot finns inte längre.', 404);
-      const annual = isScenarioKind(kind) ? await annualSnapshot(db, personId, followupDate.slice(0, 4)) : null;
+      // Scenario and new Operativ protocols carry the shared base (chef areas, news, tests) for printing.
+      // Operativ protocols saved before keep their own chef areas and news.
+      const annual =
+        isScenarioKind(kind) || (kind === 'op' && (!id || previous?.hasAnnual))
+          ? await annualSnapshot(db, personId, followupDate.slice(0, 4))
+          : null;
       if (!validAnswers(kind, answers, templateSnapshot)) return error('Ogiltiga bedömningar', 400);
       const selectedResponsible = await db
         .prepare(

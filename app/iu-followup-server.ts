@@ -2,7 +2,8 @@ import 'server-only';
 import { db } from './database';
 import { loadIUTemplate, loadScenarios } from './iu-data';
 import {
-  chefAreas,
+  mandatoryAreas,
+  mandatoryGroups,
   legacyTemplate,
   normalizeAnnual,
   scenarioIdOf,
@@ -30,5 +31,11 @@ export async function loadAnnual(connection: Connection, personId: string, year:
 /** The shared part as it is when a scenario protocol is saved; prints and backups use this copy. */
 export async function annualSnapshot(connection: Connection, personId: string, year: string): Promise<AnnualSnapshot> {
   const [{ data }, template] = await Promise.all([loadAnnual(connection, personId, year), loadIUTemplate(connection)]);
-  return { year, data, chefAreas: chefAreas(template) };
+  return {
+    year,
+    data,
+    chefAreas: mandatoryAreas(template),
+    chefTitle: 'Obligatoriska ämnen',
+    groups: mandatoryGroups(template).map(g => ({ id: g.id, title: g.title, rows: g.rows })),
+  };
 }

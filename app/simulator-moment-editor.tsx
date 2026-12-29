@@ -1,23 +1,32 @@
 'use client';
 import MomentVisibilityButton, { HiddenMomentBadge } from './moment-visibility-button';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import SortableList, { persistOrder } from './sortable-list';
 import { Plus, Pencil, Trash2, X, ChevronDown } from 'lucide-react';
-import type { IUScenario, IUSimulatorGroup } from './iu-types';
+import { scenarioAssessmentLabels, type IUScenario, type IUSimulatorGroup, type ScenarioAssessment } from './iu-types';
 type Child = { key: string; id?: string; title: string; description: string; maxScore: number };
 type Draft = { id?: string; title: string; description: string; scenarioId: string; children: Child[] };
-type ScenarioDraft = { id?: string; title: string; description: string; passingScore: number };
+type ScenarioDraft = {
+  id?: string;
+  title: string;
+  description: string;
+  passingScore: number;
+  assessment: ScenarioAssessment;
+};
 const blankChild = (): Child => ({ key: crypto.randomUUID(), title: '', description: '', maxScore: 1 });
 export default function SimulatorMomentEditor({
   groups,
   scenarios,
   addSignal,
   onChanged,
+  operative,
 }: {
   groups: IUSimulatorGroup[];
   scenarios: IUScenario[];
   addSignal: number;
   onChanged: () => Promise<void>;
+  /** The Operativ scenario: the operational categories, assessed per moment. Listed first. */
+  operative?: { editor: ReactNode; hidden: boolean; count: number };
 }) {
   const [shown, setShown] = useState(''),
     [scenarioDraft, setScenarioDraft] = useState<ScenarioDraft | null>(null),
@@ -29,6 +38,8 @@ export default function SimulatorMomentEditor({
   useEffect(() => {
     if (lastAdd.current === addSignal) return;
     lastAdd.current = addSignal;
+    // Operativ has its own editor, which opens the new moment itself.
+    if (showOperative) return;
     if (addSignal)
       setDraft({
         title: '',
@@ -80,7 +91,8 @@ export default function SimulatorMomentEditor({
         title: draft.title,
         description: draft.description,
         ...(draft.scenarioId ? { scenarioId: draft.scenarioId } : {}),
-        children: draft.children.map(({ key, ...child }) => child),
+        // Level-assessed scenarios have no points per sub-moment.
+        children: draft.children.map(({ key, ...child }) => (draftLevel ? { ...child, maxScore: 0 } : child)),
       });
       await onChanged();
       setDraft(null);
@@ -152,27 +164,36 @@ export default function SimulatorMomentEditor({
     ].filter(section => section.scenario || section.rows.length);
   // Only one scenario at a time; the list chooses which.
   const keyOf = (section: { scenario: IUScenario | null }) => section.scenario?.id || 'none',
-    current = sections.find(section => keyOf(section) === shown) || sections[0],
+    // Operativ is shown first until another scenario is chosen.
+    showOperative = !!operative && (shown === 'op' || !shown),
+    current = showOperative ? undefined : sections.find(section => keyOf(section) === shown) || sections[0],
     visible = current ? [current] : [];
+  const draftLevel = scenarios.find(x => x.id === draft?.scenarioId)?.assessment === 'level';
   const maxOf = (rows: IUSimulatorGroup[]) =>
     rows.filter(g => !g.hidden).reduce((sum, g) => sum + g.children.reduce((n, c) => n + (c.maxScore ?? 0), 0), 0);
   return (
     <>
       <div className="scenarioeditorhead">
-        {sections.length > 0 && (
+        {(sections.length > 0 || operative) && (
           <label className="scenarioeditorpicker">
             Visa scenario
             <select
-              value={current ? keyOf(current) : ''}
+              value={showOperative ? 'op' : current ? keyOf(current) : ''}
               disabled={busy}
               onChange={e => {
                 setShown(e.target.value);
                 setExpanded(null);
               }}
             >
+              {operative && (
+                <option value="op">
+                  Operativ ({operative.count} moment){operative.hidden ? ' · dold' : ''}
+                </option>
+              )}
               {sections.map(section => (
                 <option key={keyOf(section)} value={keyOf(section)}>
                   {section.scenario?.title || 'Utan scenario'} ({section.rows.length} moment)
+                  {section.scenario?.hidden ? ' · dold' : ''}
                 </option>
               ))}
             </select>
@@ -184,20 +205,54 @@ export default function SimulatorMomentEditor({
           disabled={busy}
           onClick={() => {
             setMessage('');
-            setScenarioDraft({ title: '', description: '', passingScore: 0 });
+            setScenarioDraft({ title: '', description: '', passingScore: 0, assessment: 'score' });
           }}
         >
           <Plus size={17} /> Nytt scenario
         </button>
       </div>
+      {showOperative && operative && (
+        <section className="scenarioeditorsection">
+          <div className="scenarioeditortitle">
+            <div>
+              <h3>
+                Operativ
+                <HiddenMomentBadge hidden={operative.hidden} />
+              </h3>
+              <small>
+                {scenarioAssessmentLabels.level} per moment · {operative.count} moment
+                {operative.hidden && ' · Visas inte när man gör en bedömning'}
+              </small>
+            </div>
+            <span className="scenarioeditoractions">
+              <MomentVisibilityButton
+                area="iu-scenario"
+                id="op"
+                title="Operativ"
+                hidden={operative.hidden}
+                disabled={busy}
+                onChanged={onChanged}
+              />
+            </span>
+          </div>
+          {operative.editor}
+        </section>
+      )}
       {visible.map(({ scenario, rows }) => (
         <section className="scenarioeditorsection" key={scenario?.id || 'none'}>
           <div className="scenarioeditortitle">
             <div>
-              <h3>{scenario?.title || 'Utan scenario'}</h3>
+              <h3>
+                {scenario?.title || 'Utan scenario'}
+                {scenario && <HiddenMomentBadge hidden={scenario.hidden} />}
+              </h3>
               {scenario ? (
                 <small>
-                  Godkäntgräns {scenario.passingScore} av {maxOf(rows)} poäng · {rows.length} moment
+                  {scenario.assessment === 'level'
+                    ? scenarioAssessmentLabels.level + ' per moment'
+                    : `Godkäntgräns ${scenario.passingScore} av ${maxOf(rows)} poäng`}{' '}
+                  · {rows.length} moment
+                  {scenario.hidden && ' · Visas inte när man gör en bedömning'}
                 </small>
               ) : (
                 <small>Välj scenario för momenten nedan.</small>
@@ -216,6 +271,14 @@ export default function SimulatorMomentEditor({
                 >
                   <Plus size={16} /> Moment
                 </button>
+                <MomentVisibilityButton
+                  area="iu-scenario"
+                  id={scenario.id}
+                  title={scenario.title}
+                  hidden={scenario.hidden}
+                  disabled={busy}
+                  onChanged={onChanged}
+                />
                 <button
                   type="button"
                   className="editicon"
@@ -228,6 +291,7 @@ export default function SimulatorMomentEditor({
                       title: scenario.title,
                       description: scenario.description,
                       passingScore: scenario.passingScore,
+                      assessment: scenario.assessment || 'score',
                     });
                   }}
                 >
@@ -402,20 +466,22 @@ export default function SimulatorMomentEditor({
                       onChange={e => changeChild(child.key, { description: e.target.value })}
                     />
                   </label>
-                  <label>
-                    Maxpoäng
-                    <input
-                      type="number"
-                      required
-                      min={0}
-                      max={1000}
-                      step={1}
-                      value={Number.isFinite(child.maxScore) ? child.maxScore : ''}
-                      onChange={e =>
-                        changeChild(child.key, { maxScore: e.target.value === '' ? NaN : Number(e.target.value) })
-                      }
-                    />
-                  </label>
+                  {!draftLevel && (
+                    <label>
+                      Maxpoäng
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        max={1000}
+                        step={1}
+                        value={Number.isFinite(child.maxScore) ? child.maxScore : ''}
+                        onChange={e =>
+                          changeChild(child.key, { maxScore: e.target.value === '' ? NaN : Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                  )}
                   <button
                     type="button"
                     className="editicon deleteicon"
@@ -436,12 +502,19 @@ export default function SimulatorMomentEditor({
             >
               <Plus size={18} /> Lägg till delmoment
             </button>
-            <p className="simulatortotal">
-              Momentets maxpoäng:{' '}
-              <strong>
-                {draft.children.reduce((sum, child) => sum + (Number.isFinite(child.maxScore) ? child.maxScore : 0), 0)}
-              </strong>
-            </p>
+            {draftLevel ? (
+              <p className="simulatortotal">Delmomenten visas som checklista. Momentet bedöms som helhet.</p>
+            ) : (
+              <p className="simulatortotal">
+                Momentets maxpoäng:{' '}
+                <strong>
+                  {draft.children.reduce(
+                    (sum, child) => sum + (Number.isFinite(child.maxScore) ? child.maxScore : 0),
+                    0,
+                  )}
+                </strong>
+              </p>
+            )}
             {!draft.children.length && <p className="formerror">Lägg till minst ett delmoment.</p>}
             <div className="modalactions">
               <button className="cancel-button" type="button" disabled={busy} onClick={() => setDraft(null)}>
@@ -495,22 +568,34 @@ export default function SimulatorMomentEditor({
               />
             </label>
             <label>
-              Godkäntgräns (poäng)
-              <input
-                type="number"
-                required
-                min={0}
-                max={100000}
-                step={1}
-                value={Number.isFinite(scenarioDraft.passingScore) ? scenarioDraft.passingScore : ''}
-                onChange={e =>
-                  setScenarioDraft({
-                    ...scenarioDraft,
-                    passingScore: e.target.value === '' ? NaN : Number(e.target.value),
-                  })
-                }
-              />
+              Bedömning
+              <select
+                value={scenarioDraft.assessment}
+                onChange={e => setScenarioDraft({ ...scenarioDraft, assessment: e.target.value as ScenarioAssessment })}
+              >
+                <option value="score">{scenarioAssessmentLabels.score}</option>
+                <option value="level">{scenarioAssessmentLabels.level} per moment</option>
+              </select>
             </label>
+            {scenarioDraft.assessment === 'score' && (
+              <label>
+                Godkäntgräns (poäng)
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  max={100000}
+                  step={1}
+                  value={Number.isFinite(scenarioDraft.passingScore) ? scenarioDraft.passingScore : ''}
+                  onChange={e =>
+                    setScenarioDraft({
+                      ...scenarioDraft,
+                      passingScore: e.target.value === '' ? NaN : Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+            )}
             <div className="modalactions">
               <button className="cancel-button" type="button" disabled={busy} onClick={() => setScenarioDraft(null)}>
                 Avbryt

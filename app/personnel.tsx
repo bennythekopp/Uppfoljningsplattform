@@ -5,12 +5,13 @@ import { useSmoothView } from './use-smooth-view';
 import SaveStatus from './save-status';
 import {
   visibleIUTemplate,
+  levelAssessed,
   legacyTemplate,
   scenarioTemplate,
   scenarioKind,
   scenarioIdOf,
   scenarioModelActive,
-  chefAreas,
+  mandatoryGroups,
   type AnnualSnapshot,
 } from './iu-types';
 import AnnualReview, {
@@ -41,7 +42,7 @@ import {
   History,
   X,
 } from 'lucide-react';
-import { operationalGroups, type IUTemplate } from './iu-types';
+import { operationalGroups, operationalWithoutChef, type IUTemplate } from './iu-types';
 import { percentageInput, formatPercentage } from './followup-values';
 import { previousFollowup, currentYearSimulatorFollowup } from './followup-reference';
 import { personCompleted, type PersonnelStatusPerson } from './followup-status';
@@ -49,7 +50,7 @@ import { useStockholmYear } from './use-stockholm-year';
 import PersonnelStatusBadges from './personnel-status-badges';
 type Responsible = { email: string; name: string; role: string; username?: string };
 type Person = PersonnelStatusPerson;
-type Answer = { level?: string; comment?: string; score?: number | null };
+type Answer = { level?: string; comment?: string; score?: number | null; checked?: string[] };
 type Outcome = '' | 'approved' | 'requires_completion';
 const outcomeLabel = (outcome: Outcome) =>
   outcome === 'approved' ? 'Godkänd' : outcome === 'requires_completion' ? 'Komplettering krävs' : 'Ej beslutad';
@@ -199,12 +200,14 @@ function PreviousComment({ record, momentId }: { record: Followup | null; moment
 /** The scenario protocols printed together: the chosen one plus the latest saved protocol of every other scenario that year. */
 export function scenarioPrintSet(records: Followup[], record: Followup, template: IUTemplate) {
   const year = record.followupDate.slice(0, 4),
-    order = (template.scenarios || []).map(s => scenarioKind(s.id));
+    order = ['op', ...(template.scenarios || []).map(s => scenarioKind(s.id))];
   const latest = new Map<string, Followup>();
+  // Operativ protocols join once they carry the shared base (older ones print on their own).
+  const combined = (r: Followup) => !!scenarioIdOf(r.kind) || (r.kind === 'op' && !!r.annualSnapshot);
   for (const r of [...records].sort(
     (a, b) => b.followupDate.localeCompare(a.followupDate) || b.updatedAt - a.updatedAt,
   ))
-    if (scenarioIdOf(r.kind) && r.followupDate.startsWith(year + '-') && !latest.has(r.kind)) latest.set(r.kind, r);
+    if (combined(r) && r.followupDate.startsWith(year + '-') && !latest.has(r.kind)) latest.set(r.kind, r);
   latest.set(record.kind, record);
   const kinds = [...order, ...[...latest.keys()].filter(k => !order.includes(k))];
   return kinds.map(kind => ({ kind, record: latest.get(kind) || null }));
@@ -220,18 +223,19 @@ function ScenarioPrint({
   template: IUTemplate;
   set: { kind: string; record: Followup | null }[];
 }) {
-  const year = record.followupDate.slice(0, 4);
+  const year = record.followupDate.slice(0, 4),
+    assessed = set.filter(item => item.record);
   return (
     <article className="printreport personnelprint">
       <header className="printhead">
         <div>
           <small>TC BODEN · INDIVIDUELL UPPFÖLJNING</small>
           <h1>{person.name}</h1>
-          <p>Simulator · {year}</p>
+          <p>Bedömningar · {year}</p>
         </div>
         <AnnualExamsPrint snapshot={record.annualSnapshot} />
         <div className="printsummary">
-          {set.map(({ kind, record: r }) => (
+          {assessed.map(({ kind, record: r }) => (
             <span key={kind}>
               {partLabel(template, kind, r || undefined)}:{' '}
               <span className={'followupoutcome ' + (r?.outcome || '')}>
@@ -241,7 +245,8 @@ function ScenarioPrint({
           ))}
         </div>
       </header>
-      {set.map(({ kind, record: r }) => {
+      <AnnualChefPrint snapshot={record.annualSnapshot} />
+      {assessed.map(({ kind, record: r }) => {
         const t = r?.templateSnapshot,
           rows = t ? t.simulator.flatMap(s => s.rows) : [],
           total = rows.reduce((n, row) => n + row.max, 0),
@@ -258,41 +263,110 @@ function ScenarioPrint({
                   {r.detail && (
                     <>
                       {' '}
-                      · <strong>Script:</strong> {r.detail}
+                      · <strong>{kind === 'op' ? 'Operativ sträcka' : 'Script'}:</strong> {r.detail}
                     </>
                   )}
                 </p>
-                <p className="personnelprintdetail personnelprintsimulator">
-                  <strong>Poäng:</strong> {score} / {total} · <strong>Godkäntgräns:</strong> {t.passingScore} ·{' '}
-                  <strong>Bedömning:</strong>{' '}
-                  <span className={'followupoutcome ' + r.outcome}>{outcomeLabel(r.outcome)}</span>
-                </p>
-                {t.simulator.map(section => (
-                  <div key={section.id || section.title}>
-                    <h3 className="annualprintsubtitle">{section.title}</h3>
-                    {section.rows.map(row => (
-                      <div className="printmoment" key={row.id}>
-                        <div className="printmomenthead">
-                          <h3>{row.title}</h3>
-                          <strong className="printlevel">
-                            {r.answers[row.id]?.score == null ? 'Ej bedömd' : r.answers[row.id].score} / {row.max}
-                          </strong>
-                        </div>
-                        {r.answers[row.id]?.comment && (
-                          <p className="personnelprintcomment">
-                            <strong>Kommentar:</strong> {r.answers[row.id].comment}
-                          </p>
-                        )}
+                {kind === 'op' ? (
+                  <>
+                    <p className="personnelprintdetail personnelprintsimulator">
+                      <strong>Bedömning:</strong>{' '}
+                      <span className={'followupoutcome ' + r.outcome}>{outcomeLabel(r.outcome)}</span>
+                    </p>
+                    {r.summary && (
+                      <p className="personnelprintdetail">
+                        <strong>Om passet:</strong> {r.summary}
+                      </p>
+                    )}
+                    {operationalGroups(operationalWithoutChef(t)).map(group => (
+                      <div key={group.id}>
+                        <h3 className="annualprintsubtitle">{group.title}</h3>
+                        {group.rows.map(area => (
+                          <div className="printmoment" key={area.id}>
+                            <div className="printmomenthead">
+                              <h3>{area.title}</h3>
+                              <strong className={'printlevel ' + (r.answers[area.id]?.level || '').toLowerCase()}>
+                                {labels.find(x => x.value === r.answers[area.id]?.level)?.label || 'Ej bedömd'}
+                              </strong>
+                            </div>
+                            {r.answers[area.id]?.comment && (
+                              <p className="personnelprintcomment">
+                                <strong>Kommentar:</strong> {r.answers[area.id].comment}
+                              </p>
+                            )}
+                          </div>
+                        ))}
                       </div>
                     ))}
-                  </div>
-                ))}
+                  </>
+                ) : (
+                  <>
+                    <p className="personnelprintdetail personnelprintsimulator">
+                      {!levelAssessed(t) && (
+                        <>
+                          <strong>Poäng:</strong> {score} / {total} · <strong>Godkäntgräns:</strong> {t.passingScore}{' '}
+                          ·{' '}
+                        </>
+                      )}
+                      <strong>Bedömning:</strong>{' '}
+                      <span className={'followupoutcome ' + r.outcome}>{outcomeLabel(r.outcome)}</span>
+                    </p>
+                    {levelAssessed(t)
+                      ? t.simulator.map(section => {
+                          const a = r.answers[section.id || ''] || {};
+                          return (
+                            <div className="printmoment" key={section.id || section.title}>
+                              <div className="printmomenthead">
+                                <h3>{section.title}</h3>
+                                <strong className={'printlevel ' + (a.level || '').toLowerCase()}>
+                                  {labels.find(x => x.value === a.level)?.label || 'Ej bedömd'}
+                                </strong>
+                              </div>
+                              {section.rows.length > 0 && (
+                                <ul className="kpprintchecklist">
+                                  {section.rows.map(row => (
+                                    <li key={row.id}>
+                                      {a.checked?.includes(row.id) ? '☑' : '☐'} {row.title}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              {a.comment && (
+                                <p className="personnelprintcomment">
+                                  <strong>Kommentar:</strong> {a.comment}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })
+                      : t.simulator.map(section => (
+                          <div key={section.id || section.title}>
+                            <h3 className="annualprintsubtitle">{section.title}</h3>
+                            {section.rows.map(row => (
+                              <div className="printmoment" key={row.id}>
+                                <div className="printmomenthead">
+                                  <h3>{row.title}</h3>
+                                  <strong className="printlevel">
+                                    {r.answers[row.id]?.score == null ? 'Ej bedömd' : r.answers[row.id].score} /{' '}
+                                    {row.max}
+                                  </strong>
+                                </div>
+                                {r.answers[row.id]?.comment && (
+                                  <p className="personnelprintcomment">
+                                    <strong>Kommentar:</strong> {r.answers[row.id].comment}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                  </>
+                )}
               </>
             )}
           </section>
         );
       })}
-      <AnnualChefPrint snapshot={record.annualSnapshot} />
       <footer className="personnelprintfooter">TC Boden · Utskriven {new Date().toLocaleDateString('sv-SE')}</footer>
     </article>
   );
@@ -315,6 +389,8 @@ function PrintFollowup({
   const operational = record.kind === 'op';
   const rows = template.simulator.flatMap(section => section.rows);
   const score = rows.reduce((sum, row) => sum + (record.answers[row.id]?.score ?? 0), 0);
+  // New Operativ protocols carry the shared base; older ones have their own chef areas and news.
+  const base = operational && !!record.annualSnapshot;
   return (
     <article className="printreport personnelprint">
       <header className="printhead">
@@ -328,6 +404,7 @@ function PrintFollowup({
             · {record.followupDate}
           </p>
         </div>
+        {base && <AnnualExamsPrint snapshot={record.annualSnapshot} />}
         <div className="printsummary">
           <span>Ansvarig: {record.responsible}</span>
           <span className={'followupoutcome ' + record.outcome}>{outcomeLabel(record.outcome)}</span>
@@ -338,6 +415,7 @@ function PrintFollowup({
           <strong>{operational ? 'Operativ sträcka' : 'Script kört vid uppföljningen'}:</strong> {record.detail}
         </p>
       )}
+      {base && <AnnualChefPrint snapshot={record.annualSnapshot} />}
       {operational ? (
         <>
           {record.summary && (
@@ -346,7 +424,7 @@ function PrintFollowup({
               <p>{record.summary}</p>
             </section>
           )}
-          {operationalGroups(template).map(group => (
+          {operationalGroups(base ? operationalWithoutChef(template) : template).map(group => (
             <section className="personnelprintsection" key={group.id}>
               <h2>{group.title}</h2>
               {group.rows.map(area => (
@@ -366,30 +444,32 @@ function PrintFollowup({
               ))}
             </section>
           ))}
-          <section className="personnelprintsection">
-            <h2>Nyheter och provresultat</h2>
-            {record.news && (
-              <p className="personnelprintdetail">
-                <strong>Nyheter och uppdateringar:</strong> {record.news}
+          {!base && (
+            <section className="personnelprintsection">
+              <h2>Nyheter och provresultat</h2>
+              {record.news && (
+                <p className="personnelprintdetail">
+                  <strong>Nyheter och uppdateringar:</strong> {record.news}
+                </p>
+              )}
+              {record.localResult && (
+                <p>
+                  <strong>Lokalt provresultat:</strong> {formatPercentage(record.localResult)}
+                </p>
+              )}
+              {record.centralResult && (
+                <p>
+                  <strong>Centralt provresultat:</strong> {formatPercentage(record.centralResult)}
+                </p>
+              )}
+              <p className="personnelprintsimulator" aria-label={`Simulatorresultat ${year}`}>
+                <strong>Simulator:</strong>
+                <span className={'followupoutcome ' + (simulator?.outcome || '')}>
+                  {simulator ? outcomeLabel(simulator.outcome) : 'Ej bedömd'}
+                </span>
               </p>
-            )}
-            {record.localResult && (
-              <p>
-                <strong>Lokalt provresultat:</strong> {formatPercentage(record.localResult)}
-              </p>
-            )}
-            {record.centralResult && (
-              <p>
-                <strong>Centralt provresultat:</strong> {formatPercentage(record.centralResult)}
-              </p>
-            )}
-            <p className="personnelprintsimulator" aria-label={`Simulatorresultat ${year}`}>
-              <strong>Simulator:</strong>
-              <span className={'followupoutcome ' + (simulator?.outcome || '')}>
-                {simulator ? outcomeLabel(simulator.outcome) : 'Ej bedömd'}
-              </span>
-            </p>
-          </section>
+            </section>
+          )}
         </>
       ) : (
         <>
@@ -480,12 +560,20 @@ export default function Personnel({
   const printPersonId = useRef(selectedPersonId);
   printPersonId.current = selectedPersonId;
   const year = useStockholmYear();
-  // From 2027: no Operativ/Simulator tabs, one protocol per scenario chosen in a list.
+  // One list with the visible scenarios; Obligatoriska ämnen are the shared base above every assessment.
+  // Hidden scenarios are not offered for new assessments.
+  const scenarios = template.scenarios || [],
+    // Operativ (the operational categories under Scenario/Moment) is listed first, like a scenario.
+    choiceKinds = [
+      ...(template.operativeHidden ? [] : ['op']),
+      ...scenarios.filter(s => !s.hidden).map(s => scenarioKind(s.id)),
+    ],
+    choices = choiceKinds.map(k => ({ kind: k, label: partLabel(template, k) }));
+  // Annual status: Operativ and Simulator until 2026, every visible scenario from 2027.
   const scenarioMode = scenarioModelActive(year),
-    scenarios = template.scenarios || [],
-    partKinds = scenarioMode ? scenarios.map(s => scenarioKind(s.id)) : ['op', 'simulator'],
+    partKinds = scenarioMode ? choiceKinds : ['op', 'simulator'],
     parts = partKinds.map(k => ({ kind: k, label: partLabel(template, k) }));
-  const validPart = (k: string | undefined): k is string => !!k && partKinds.includes(k);
+  const validPart = (k: string | undefined): k is string => !!k && choiceKinds.includes(k);
   async function reload() {
     const list = (await request('/api/personnel')) as Person[];
     setPeople(list);
@@ -542,7 +630,7 @@ export default function Personnel({
     }
     let active = true;
     const remembered = draftStore.kinds[selected.id],
-      nextKind = validPart(remembered) ? remembered : partKinds[0] || 'op';
+      nextKind = validPart(remembered) ? remembered : choiceKinds[0] || 'op';
     setKind(nextKind);
     restore(selected.id, nextKind);
     setExpanded(null);
@@ -831,12 +919,12 @@ export default function Personnel({
       setBusy(false);
     }
   }
-  // From 2027 the history also lists the earlier Operativ and Simulator protocols.
+  // A scenario's history also lists the earlier Operativ and Simulator protocols (before scenarios).
   const historyRecords = records.filter(
-    record =>
-      record.kind === kind ||
-      (scenarioMode && kind !== 'op' && kind !== 'simulator' && (record.kind === 'op' || record.kind === 'simulator')),
+    record => record.kind === kind || (kind !== 'op' && (record.kind === 'op' || record.kind === 'simulator')),
   );
+  // New Operativ protocols leave chef areas, news and tests to the shared base at the top.
+  const ownBase = kind === 'op' && !!form?.id && !(form as Form & { annualSnapshot?: unknown }).annualSnapshot;
   const printable = printingRecord || records.find(record => record.id === form?.id);
   return (
     <>
@@ -1028,47 +1116,21 @@ export default function Personnel({
           <p>Läser in uppföljningar…</p>
         ) : (
           <>
-            {scenarioMode ? (
-              <div className="scenariopicker">
-                <label>
-                  Scenario att bedöma
-                  <select value={kind} disabled={busy} onChange={e => switchKind(e.target.value)}>
-                    {!partKinds.includes(kind) && (
-                      <option value={kind}>{partLabel(template, kind, form || undefined)}</option>
-                    )}
-                    {parts.map(p => (
-                      <option key={p.kind} value={p.kind}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {!scenarios.length && (
-                  <small>Inga scenarier finns. Lägg till dem under Bedömningsunderlag › Simulator IU.</small>
-                )}
-              </div>
-            ) : (
-              <div className="personneltabs" role="tablist" aria-label="Uppföljningsformulär">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={kind === 'op'}
-                  className={kind === 'op' ? 'active' : ''}
-                  onClick={() => switchKind('op')}
-                >
-                  Operativ
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={kind === 'simulator'}
-                  className={kind === 'simulator' ? 'active' : ''}
-                  onClick={() => switchKind('simulator')}
-                >
-                  Simulator
-                </button>
-              </div>
-            )}
+            <div className="scenariopicker">
+              <label>
+                Bedömning
+                <select value={kind} disabled={busy} onChange={e => switchKind(e.target.value)}>
+                  {!choiceKinds.includes(kind) && (
+                    <option value={kind}>{partLabel(template, kind, form || undefined)}</option>
+                  )}
+                  {choices.map(p => (
+                    <option key={p.kind} value={p.kind}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <div className="followuptoolbar">
               <button
                 type="button"
@@ -1091,7 +1153,11 @@ export default function Personnel({
                 <form onSubmit={save} className="personnelform">
                   <fieldset disabled={busy} className="followupformfields">
                     <div className="personnelcard">
-                      <div className="personnelfields">
+                      <div className="personnelfields personnelbasefields">
+                        <label>
+                          Bedömning
+                          <input readOnly value={partLabel(template, kind, form)} aria-readonly="true" />
+                        </label>
                         <label>
                           Datum för uppföljning
                           <input
@@ -1141,7 +1207,23 @@ export default function Personnel({
                         </label>
                       )}
                     </div>
-                    {kind !== 'op' && (
+                    {draftStore.annual && !ownBase && (
+                      // Enter in the shared fields must not submit the assessment form.
+                      <div
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') e.preventDefault();
+                        }}
+                      >
+                        <AnnualReview
+                          store={draftStore.annual}
+                          personId={selected.id}
+                          year={/^20\d\d-/.test(form.followupDate) ? form.followupDate.slice(0, 4) : year}
+                          groups={mandatoryGroups(template)}
+                          disabled={busy}
+                        />
+                      </div>
+                    )}
+                    {kind !== 'op' && !levelAssessed(activeTemplate) && (
                       <div className="personnelscores">
                         <div>
                           <small>POÄNG</small>
@@ -1166,130 +1248,214 @@ export default function Personnel({
                     )}
                     <div className={kind === 'op' ? 'iuoperativeareas' : 'personnelcard'}>
                       <h2 className={kind === 'op' ? 'iuareastitle' : undefined}>
-                        {kind === 'op' ? 'Bedömningsområden' : 'Simulatorns moment'}
+                        {kind === 'op' ? 'Bedömningsområden' : 'Moment'}
                       </h2>
                       {kind === 'op' ? (
                         <>
-                          {operationalGroups(activeTemplate).map(group => (
-                            <section className="personnelcard iuassessmentcategory" key={group.id}>
-                              <h3 className="iuassessmentcategorytitle">{group.title}</h3>
-                              {group.rows.map(area => (
-                                <div
-                                  key={area.id}
-                                  className={'personnelmoment ' + (form.answers[area.id]?.level || '').toLowerCase()}
-                                >
-                                  <button
-                                    className="personnelmomenthead"
-                                    type="button"
-                                    onClick={() => setExpanded(expanded === area.id ? null : area.id)}
-                                    aria-expanded={expanded === area.id}
+                          {operationalGroups(ownBase ? activeTemplate : operationalWithoutChef(activeTemplate)).map(
+                            group => (
+                              <section className="personnelcard iuassessmentcategory" key={group.id}>
+                                <h3 className="iuassessmentcategorytitle">{group.title}</h3>
+                                {group.rows.map(area => (
+                                  <div
+                                    key={area.id}
+                                    className={'personnelmoment ' + (form.answers[area.id]?.level || '').toLowerCase()}
                                   >
-                                    <strong>{area.title}</strong>
-                                    <span>
-                                      {labels.find(x => x.value === form.answers[area.id]?.level)?.label || 'Ej bedömd'}
-                                    </span>
-                                    <ChevronDown size={17} />
-                                  </button>
-                                  <SmoothDisclosure open={expanded === area.id}>
-                                    <div className="personnelmomentbody">
-                                      <p className="personneldescription">{area.description}</p>
-                                      <div className="personnellevels">
-                                        {labels.map(level => (
-                                          <button
-                                            key={level.value}
-                                            type="button"
-                                            aria-pressed={form.answers[area.id]?.level === level.value}
-                                            className={
-                                              'personnellevel ' +
-                                              level.value.toLowerCase() +
-                                              (form.answers[area.id]?.level === level.value ? ' selected' : '')
-                                            }
-                                            onClick={() =>
-                                              answer(area.id, {
-                                                level: form.answers[area.id]?.level === level.value ? '' : level.value,
+                                    <button
+                                      className="personnelmomenthead"
+                                      type="button"
+                                      onClick={() => setExpanded(expanded === area.id ? null : area.id)}
+                                      aria-expanded={expanded === area.id}
+                                    >
+                                      <strong>{area.title}</strong>
+                                      <span>
+                                        {labels.find(x => x.value === form.answers[area.id]?.level)?.label ||
+                                          'Ej bedömd'}
+                                      </span>
+                                      <ChevronDown size={17} />
+                                    </button>
+                                    <SmoothDisclosure open={expanded === area.id}>
+                                      <div className="personnelmomentbody">
+                                        <p className="personneldescription">{area.description}</p>
+                                        <div className="personnellevels">
+                                          {labels.map(level => (
+                                            <button
+                                              key={level.value}
+                                              type="button"
+                                              aria-pressed={form.answers[area.id]?.level === level.value}
+                                              className={
+                                                'personnellevel ' +
+                                                level.value.toLowerCase() +
+                                                (form.answers[area.id]?.level === level.value ? ' selected' : '')
+                                              }
+                                              onClick={() =>
+                                                answer(area.id, {
+                                                  level:
+                                                    form.answers[area.id]?.level === level.value ? '' : level.value,
+                                                })
+                                              }
+                                            >
+                                              {level.label}
+                                            </button>
+                                          ))}
+                                        </div>
+                                        <PreviousComment record={reference} momentId={area.id} />
+                                        <label>
+                                          Kommentar
+                                          <textarea
+                                            maxLength={3000}
+                                            rows={2}
+                                            value={form.answers[area.id]?.comment || ''}
+                                            onChange={e => answer(area.id, { comment: e.target.value })}
+                                          />
+                                        </label>
+                                      </div>
+                                    </SmoothDisclosure>
+                                  </div>
+                                ))}
+                              </section>
+                            ),
+                          )}
+                          {ownBase && (
+                            <div className="personnelcard iuadditionalfields">
+                              <button
+                                type="button"
+                                className="personnelextrahead"
+                                aria-expanded={showExtra}
+                                onClick={() => setShowExtra(v => !v)}
+                              >
+                                Nyheter och uppdateringar · Provresultat <ChevronDown size={18} />
+                              </button>
+                              {showExtra && (
+                                <>
+                                  <label className="personnelwide">
+                                    Nyheter och uppdateringar som stämts av
+                                    <textarea
+                                      rows={3}
+                                      maxLength={5000}
+                                      value={form.news}
+                                      onChange={e => update({ news: e.target.value })}
+                                    />
+                                  </label>
+                                  <div className="personnelfields personnelresults">
+                                    <label>
+                                      Lokalt provresultat (%)
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="any"
+                                        placeholder="Ange resultat"
+                                        value={percentageInput(form.localResult) ?? ''}
+                                        onChange={e => update({ localResult: e.target.value })}
+                                      />
+                                      {percentageInput(form.localResult) === null && (
+                                        <small className="legacyresult">
+                                          Tidigare resultat: {form.localResult}. Ange procent för att ersätta det.
+                                        </small>
+                                      )}
+                                    </label>
+                                    <label>
+                                      Centralt provresultat (%)
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="any"
+                                        placeholder="Ange resultat"
+                                        value={percentageInput(form.centralResult) ?? ''}
+                                        onChange={e => update({ centralResult: e.target.value })}
+                                      />
+                                      {percentageInput(form.centralResult) === null && (
+                                        <small className="legacyresult">
+                                          Tidigare resultat: {form.centralResult}. Ange procent för att ersätta det.
+                                        </small>
+                                      )}
+                                    </label>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      ) : levelAssessed(activeTemplate) ? (
+                        // Each moment is assessed as a whole; its sub-moments are a checklist.
+                        activeTemplate.simulator.map((section, index) => {
+                          const sectionId = section.id || 'section-' + index,
+                            a = form.answers[sectionId] || {},
+                            checked = a.checked || [];
+                          return (
+                            <div
+                              className={'personnelmoment ' + (a.level || '').toLowerCase()}
+                              key={section.id || section.title}
+                            >
+                              <button
+                                type="button"
+                                className="personnelmomenthead"
+                                aria-expanded={expanded === sectionId}
+                                onClick={() => setExpanded(expanded === sectionId ? null : sectionId)}
+                              >
+                                <strong>{section.title}</strong>
+                                <span>{labels.find(x => x.value === a.level)?.label || 'Ej bedömd'}</span>
+                                <ChevronDown size={17} />
+                              </button>
+                              <SmoothDisclosure open={expanded === sectionId}>
+                                <div className="personnelmomentbody">
+                                  {section.description && <p className="personneldescription">{section.description}</p>}
+                                  {section.rows.length > 0 && (
+                                    <div className="kpchecklist" aria-label={'Delmoment för ' + section.title}>
+                                      {section.rows.map(row => (
+                                        <label key={row.id}>
+                                          <input
+                                            type="checkbox"
+                                            checked={checked.includes(row.id)}
+                                            onChange={e =>
+                                              answer(sectionId, {
+                                                checked: e.target.checked
+                                                  ? [...checked, row.id]
+                                                  : checked.filter(id => id !== row.id),
                                               })
                                             }
-                                          >
-                                            {level.label}
-                                          </button>
-                                        ))}
-                                      </div>
-                                      <PreviousComment record={reference} momentId={area.id} />
-                                      <label>
-                                        Kommentar
-                                        <textarea
-                                          maxLength={3000}
-                                          rows={2}
-                                          value={form.answers[area.id]?.comment || ''}
-                                          onChange={e => answer(area.id, { comment: e.target.value })}
-                                        />
-                                      </label>
+                                          />
+                                          <span>{row.title}</span>
+                                        </label>
+                                      ))}
                                     </div>
-                                  </SmoothDisclosure>
-                                </div>
-                              ))}
-                            </section>
-                          ))}
-                          <div className="personnelcard iuadditionalfields">
-                            <button
-                              type="button"
-                              className="personnelextrahead"
-                              aria-expanded={showExtra}
-                              onClick={() => setShowExtra(v => !v)}
-                            >
-                              Nyheter och uppdateringar · Provresultat <ChevronDown size={18} />
-                            </button>
-                            {showExtra && (
-                              <>
-                                <label className="personnelwide">
-                                  Nyheter och uppdateringar som stämts av
-                                  <textarea
-                                    rows={3}
-                                    maxLength={5000}
-                                    value={form.news}
-                                    onChange={e => update({ news: e.target.value })}
-                                  />
-                                </label>
-                                <div className="personnelfields personnelresults">
+                                  )}
+                                  <div className="personnellevels">
+                                    {labels.map(level => (
+                                      <button
+                                        key={level.value}
+                                        type="button"
+                                        aria-pressed={a.level === level.value}
+                                        className={
+                                          'personnellevel ' +
+                                          level.value.toLowerCase() +
+                                          (a.level === level.value ? ' selected' : '')
+                                        }
+                                        onClick={() =>
+                                          answer(sectionId, { level: a.level === level.value ? '' : level.value })
+                                        }
+                                      >
+                                        {level.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <PreviousComment record={reference} momentId={sectionId} />
                                   <label>
-                                    Lokalt provresultat (%)
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      max="100"
-                                      step="any"
-                                      placeholder="Ange resultat"
-                                      value={percentageInput(form.localResult) ?? ''}
-                                      onChange={e => update({ localResult: e.target.value })}
+                                    Kommentar
+                                    <textarea
+                                      maxLength={3000}
+                                      rows={2}
+                                      value={a.comment || ''}
+                                      onChange={e => answer(sectionId, { comment: e.target.value })}
                                     />
-                                    {percentageInput(form.localResult) === null && (
-                                      <small className="legacyresult">
-                                        Tidigare resultat: {form.localResult}. Ange procent för att ersätta det.
-                                      </small>
-                                    )}
-                                  </label>
-                                  <label>
-                                    Centralt provresultat (%)
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      max="100"
-                                      step="any"
-                                      placeholder="Ange resultat"
-                                      value={percentageInput(form.centralResult) ?? ''}
-                                      onChange={e => update({ centralResult: e.target.value })}
-                                    />
-                                    {percentageInput(form.centralResult) === null && (
-                                      <small className="legacyresult">
-                                        Tidigare resultat: {form.centralResult}. Ange procent för att ersätta det.
-                                      </small>
-                                    )}
                                   </label>
                                 </div>
-                              </>
-                            )}
-                          </div>
-                        </>
+                              </SmoothDisclosure>
+                            </div>
+                          );
+                        })
                       ) : (
                         activeTemplate.simulator.map((section, index) => {
                           const subtotal = section.rows.reduce(
@@ -1403,15 +1569,6 @@ export default function Personnel({
                     </div>
                   </fieldset>
                 </form>
-                {scenarioMode && kind !== 'op' && kind !== 'simulator' && draftStore.annual && (
-                  <AnnualReview
-                    store={draftStore.annual}
-                    personId={selected.id}
-                    year={/^20\d\d-/.test(form.followupDate) ? form.followupDate.slice(0, 4) : year}
-                    areas={chefAreas(template)}
-                    disabled={busy}
-                  />
-                )}
               </>
             )}
           </>
@@ -1540,7 +1697,7 @@ export default function Personnel({
         printable.personnelId === selected.id &&
         typeof document !== 'undefined' &&
         createPortal(
-          scenarioIdOf(printable.kind) ? (
+          scenarioIdOf(printable.kind) || (printable.kind === 'op' && printable.annualSnapshot) ? (
             <ScenarioPrint
               person={selected}
               record={printable}

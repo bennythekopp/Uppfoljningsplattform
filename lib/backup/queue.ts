@@ -292,7 +292,7 @@ export function buildJobs(s: Record<string, any[]>, stamp: string): BackupJob[] 
         c =>
           c.personnel_id === id &&
           c.kind !== f.kind &&
-          String(c.kind).startsWith('scenario:') &&
+          (String(c.kind).startsWith('scenario:') || (c.kind === 'op' && !!c.annual_snapshot)) &&
           String(c.followup_date).startsWith(year + '-'),
       )
       .sort(
@@ -305,7 +305,9 @@ export function buildJobs(s: Record<string, any[]>, stamp: string): BackupJob[] 
   const followupInput = (id: string, kind: 'Operativ' | 'Simulator', f: any): ReportInput => {
     const date = String(f.followup_date ?? f.followupDate ?? ''),
       sim = kind === 'Operativ' ? simulatorFor(id, date) : undefined;
-    const scenario = String(f.kind || '').startsWith('scenario:') && f.id ? scenarioCompanions(id, f) : null;
+    // Scenarios and Operativ with the shared base are printed together, one PDF per protocol.
+    const combined = String(f.kind || '').startsWith('scenario:') || (f.kind === 'op' && !!f.annual_snapshot);
+    const scenario = combined && f.id ? scenarioCompanions(id, f) : null;
     return {
       kind,
       name: nameOf(id),

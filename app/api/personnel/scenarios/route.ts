@@ -12,11 +12,13 @@ function input(value: any, editing: boolean) {
   if (value.description !== undefined && (typeof value.description !== 'string' || value.description.length > 10000))
     return null;
   if (!Number.isInteger(value.passingScore) || value.passingScore < 0 || value.passingScore > 100000) return null;
+  if (value.assessment !== undefined && !['score', 'level'].includes(value.assessment)) return null;
   return {
     id: value.id as string,
     title: value.title.trim() as string,
     description: (value.description || '').trim() as string,
     passingScore: value.passingScore as number,
+    assessment: (value.assessment || 'score') as 'score' | 'level',
   };
 }
 async function GETEndpoint() {
@@ -38,9 +40,9 @@ async function POSTHandler(req: Request) {
       now = Date.now();
     await db
       .prepare(
-        'INSERT INTO iu_scenarios(id,title,description,passing_score,position,created_at,updated_at,updated_by) SELECT ?,?,?,?,COALESCE(MAX(position),0)+1,?,?,? FROM iu_scenarios',
+        'INSERT INTO iu_scenarios(id,title,description,passing_score,assessment,position,created_at,updated_at,updated_by) SELECT ?,?,?,?,?,COALESCE(MAX(position),0)+1,?,?,? FROM iu_scenarios',
       )
-      .bind(id, v.title, v.description, v.passingScore, now, now, u.email)
+      .bind(id, v.title, v.description, v.passingScore, v.assessment, now, now, u.email)
       .run();
     return Response.json({ id });
   } catch {
@@ -55,9 +57,9 @@ async function PUTHandler(req: Request) {
     if (!v) return error('Ange scenariots namn och godkäntgräns', 400);
     const result = await db
       .prepare(
-        'UPDATE iu_scenarios SET title=?,description=?,passing_score=?,updated_at=?,updated_by=? WHERE id=? AND deleted_at IS NULL',
+        'UPDATE iu_scenarios SET title=?,description=?,passing_score=?,assessment=?,updated_at=?,updated_by=? WHERE id=? AND deleted_at IS NULL',
       )
-      .bind(v.title, v.description, v.passingScore, Date.now(), u.email, v.id)
+      .bind(v.title, v.description, v.passingScore, v.assessment, Date.now(), u.email, v.id)
       .run();
     return result.meta.changes ? Response.json({ id: v.id }) : error('Scenariot finns inte', 404);
   } catch {

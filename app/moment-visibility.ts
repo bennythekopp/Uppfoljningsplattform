@@ -1,6 +1,6 @@
 import 'server-only';
 import { db } from './database';
-export type MomentArea = 'student' | 'iu-op' | 'iu-simulator' | 'kp' | 'exam';
+export type MomentArea = 'student' | 'iu-op' | 'iu-simulator' | 'iu-scenario' | 'kp' | 'exam';
 export async function hiddenMomentIds(area: MomentArea, connection = db) {
   const rows = await connection
     .prepare('SELECT moment_id AS id FROM hidden_moments WHERE area=?')

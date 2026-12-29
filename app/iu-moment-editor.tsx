@@ -4,20 +4,30 @@ import { useEffect, useRef, useState } from 'react';
 import MomentBoard, { persistBoard } from './moment-board';
 import SortableList, { persistOrder } from './sortable-list';
 import { Plus, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
-import type { IUMoment, IUKind, IUOperationalCategory } from './iu-types';
+import { CHEF_CATEGORY_ID, type IUMoment, type IUKind, type IUOperationalCategory } from './iu-types';
+/**
+ * scope 'chef': only Ämnen till chef (Obligatoriska ämnen), without new categories.
+ * scope 'operative': every other category (the Operativ scenario).
+ * Moves and category order still send the whole board, as the server requires.
+ */
 export default function IUMomentEditor({
   kind,
   moments,
-  categories,
+  categories: allCategories,
   addSignal,
   onChanged,
+  scope,
 }: {
   kind: IUKind;
   moments: IUMoment[];
   categories: IUOperationalCategory[];
   addSignal: number;
   onChanged: () => Promise<void>;
+  scope?: 'chef' | 'operative';
 }) {
+  const inScope = (categoryId: string | null | undefined) =>
+    !scope || (scope === 'chef' ? categoryId === CHEF_CATEGORY_ID : categoryId !== CHEF_CATEGORY_ID);
+  const categories = allCategories.filter(c => inScope(c.id));
   const [editing, setEditing] = useState<Partial<IUMoment> | null>(null),
     [categoryForm, setCategoryForm] = useState<{ id?: string; title: string } | null>(null),
     [busy, setBusy] = useState(false),
@@ -30,7 +40,7 @@ export default function IUMomentEditor({
   useEffect(() => {
     if (lastAdd.current === addSignal) return;
     lastAdd.current = addSignal;
-    if (addSignal) newMoment(categories[0]?.id || null);
+    if (addSignal) newMoment(scope === 'chef' ? CHEF_CATEGORY_ID : categories[0]?.id || null);
   }, [addSignal]);
   useEffect(() => {
     setEditing(null);
@@ -111,9 +121,9 @@ export default function IUMomentEditor({
     }
   }
   const operative = moments.filter(moment => moment.kind === kind),
-    known = new Set(categories.map(category => category.id));
-  const groups = [
-    ...categories.map(category => ({
+    known = new Set(allCategories.map(category => category.id));
+  const allGroups = [
+    ...allCategories.map(category => ({
       ...category,
       rows: operative.filter(moment => moment.operationalCategoryId === category.id),
     })),
@@ -124,34 +134,43 @@ export default function IUMomentEditor({
       rows: operative.filter(moment => !moment.operationalCategoryId || !known.has(moment.operationalCategoryId)),
     },
   ];
+  const groups = allGroups.filter(g => (g.id === 'uncategorized' ? scope !== 'chef' : inScope(g.id))),
+    outside = allGroups.filter(g => !groups.includes(g)).map(g => ({ id: g.id, title: g.title, rows: g.rows }));
   return (
     <>
-      <div className="iucategorytoolbar">
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => {
-            setMessage('');
-            setCategoryForm({ title: '' });
-          }}
-        >
-          <Plus size={17} /> Ny kategori
-        </button>
-      </div>
+      {scope !== 'chef' && (
+        <div className="iucategorytoolbar">
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setMessage('');
+              setCategoryForm({ title: '' });
+            }}
+          >
+            <Plus size={17} /> Ny kategori
+          </button>
+        </div>
+      )}
       <MomentBoard
         groups={groups}
         disabled={busy}
         onCategories={async (ids, before) => {
-          await persistOrder(
-            'iu-categories',
-            ids.filter(id => id !== 'uncategorized'),
-            before.filter(id => id !== 'uncategorized'),
-          );
+          // Reordering within the shown categories keeps the hidden ones in their places.
+          const all = allCategories.map(c => c.id),
+            shown = before.filter(id => id !== 'uncategorized'),
+            order = ids.filter(id => id !== 'uncategorized'),
+            slots = all.map((id, i) => (shown.includes(id) ? i : -1)).filter(i => i >= 0),
+            next = [...all];
+          slots.forEach((slot, i) => {
+            next[slot] = order[i];
+          });
+          await persistOrder('iu-categories', next, all);
           await onChanged();
         }}
         onMove={async (next, before) => {
-          await persistBoard('iu', 'op', next, before);
+          await persistBoard('iu', 'op', [...next, ...outside], [...before, ...outside]);
           await onChanged();
         }}
         renderHeader={(group, handle) => (
@@ -278,7 +297,7 @@ export default function IUMomentEditor({
                 value={editing.operationalCategoryId || ''}
                 onChange={e => setEditing({ ...editing, operationalCategoryId: e.target.value || null })}
               >
-                <option value="">Utan kategori</option>
+                {scope !== 'chef' && <option value="">Utan kategori</option>}
                 {categories.map(category => (
                   <option key={category.id} value={category.id}>
                     {category.title}

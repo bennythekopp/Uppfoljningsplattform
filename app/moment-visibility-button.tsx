@@ -9,7 +9,7 @@ export default function MomentVisibilityButton({
   disabled = false,
   onChanged,
 }: {
-  area: 'student' | 'iu-op' | 'iu-simulator' | 'kp' | 'exam';
+  area: 'student' | 'iu-op' | 'iu-simulator' | 'iu-scenario' | 'kp' | 'exam';
   id: string | number;
   title: string;
   hidden?: boolean;
